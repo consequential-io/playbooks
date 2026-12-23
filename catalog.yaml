@@ -1,6 +1,6 @@
 # Release switch: only skills listed here are built into the plugin.
 # The other skills stay in src/skills/ and are not shipped.
-version: 1.0.0
+version: 0.0.1
 # Written into both plugin manifests by the build.
 license: MIT
 description: >-

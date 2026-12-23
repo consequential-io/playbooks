@@ -19,8 +19,9 @@ jobs:
       - run: npm ci
       # validate.mjs runs `claude plugin validate --strict` (Anthropic's validator). No sign-in needed.
       - run: npm install -g @anthropic-ai/claude-code
-      - run: npm run build
+      # Validate the committed files first: a hand-edited version or skill fails here with a clear message.
       - run: npm run validate
+      - run: npm run build
       # The build must not change anything: the committed plugin is the built one.
       - run: git diff --exit-code -- plugins .claude-plugin
 

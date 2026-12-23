@@ -155,7 +155,7 @@ Upload `dist/zips/<name>.zip` in Settings → Capabilities → Skills.
 
 | Job | Steps |
 |---|---|
-| `validate` | `npm ci` → install Claude Code → `npm run build` → `npm run validate` → fail if the build changed any committed file |
+| `validate` | `npm ci` → install Claude Code → `npm run validate` → `npm run build` → fail if the build changed any committed file |
 | `codex` | `npm ci` → install Codex → add the repo marketplace in a throwaway `CODEX_HOME` → install the plugin → check the skill count (catalog + 1), both manifests and `mcp.json` |
 
 ## Branches and releases
