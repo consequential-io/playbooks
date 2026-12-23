@@ -1,0 +1,52 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "consequential",
+  "version": "0.0.1",
+  "description": "Ecommerce ad-spend skills judged on settled orders and profit: tracking check, Google vs. settled revenue, weekly digest, exec summary and negative keywords. Uses the Consequential connector.",
+  "author": {
+    "name": "Consequential",
+    "url": "https://consequential.io"
+  },
+  "homepage": "https://consequential.io",
+  "repository": "https://github.com/consequential-io/playbooks",
+  "keywords": [
+    "ecommerce",
+    "shopify",
+    "google-ads",
+    "paid-media",
+    "ad-spend",
+    "attribution",
+    "poas",
+    "roas",
+    "marketing-analytics",
+    "performance-marketing",
+    "negative-keywords",
+    "weekly-report"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Consequential",
+        "shortDescription": "Ad spend on settled orders",
+        "longDescription": "Consequential joins a brand's store orders with its ad spend and grades campaigns on settled orders and profit. These skills check tracking, compare what Google reports with what made money, write the weekly digest and the monthly exec summary, and mine negative keywords.",
+        "developerName": "Consequential",
+        "category": "Productivity",
+        "websiteURL": "https://consequential.io",
+        "supportURL": "https://consequential.io",
+        "privacyPolicyURL": "https://consequential.io/privacy",
+        "termsOfServiceURL": "https://consequential.io/terms",
+        "defaultPrompt": [
+          "Can I trust my tracking this month?",
+          "What does Google say vs. what actually made money?",
+          "Write this week's performance digest."
+        ],
+        "composerIcon": "./assets/icon.png",
+        "composerIconDark": "./assets/icon-dark.png",
+        "logo": "./assets/logo.png",
+        "logoDark": "./assets/logo-dark.png"
+      },
+      "onboardingSkill": "./skills/get-started/SKILL.md"
+    }
+  },
+  "license": "MIT"
+}

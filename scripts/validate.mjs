@@ -1,0 +1,118 @@
+// Checks the built plugin against the release rules. Exits 1 on any failure.
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { buildSkills, PLUGIN, readCatalog, ROOT } from './build.mjs'
+
+const errors = []
+const fail = (message) => errors.push(message)
+const plugin = join(ROOT, PLUGIN)
+const catalog = readCatalog()
+const released = [...catalog.skills.map((skill) => skill.name), 'get-started']
+const unreleased = readdirSync(join(ROOT, 'src/skills'))
+  .map((file) => file.replace(/\.md$/, ''))
+  .filter((name) => !released.includes(name))
+
+// Internal codenames, stored as SHA-256 of the lowercase word so this public repo never names them.
+// Add one: node -e "console.log(require('crypto').createHash('sha256').update('<word>').digest('hex'))"
+const CODENAME_HASHES = new Set([
+  '634c994592e182e3666815b60e7cec0eece3c758f4026146d0ed6762c4a6abc0',
+  '02f745a217256769817aa3fe029af87daf7b5f396a6b364eea0cf7bd0476f769',
+])
+const sha256 = (word) => createHash('sha256').update(word).digest('hex')
+
+const BANNED = [
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'Plan:', 'Product:',
+  'user_question', 'validate_response', 'include:', '{{', '../',
+  'list_metrics', 'query_metrics', 'query_acquisition', 'get_entity_timeseries',
+]
+
+// 1. Exactly the released skills.
+const built = readdirSync(join(plugin, 'skills')).filter((name) => !name.startsWith('.')).sort()
+if (built.join() !== [...released].sort().join()) fail(`skills/ holds [${built}], expected [${[...released].sort()}]`)
+
+for (const name of built) {
+  const text = readFileSync(join(plugin, 'skills', name, 'SKILL.md'), 'utf8')
+  const where = `skills/${name}/SKILL.md`
+  // 2. Frontmatter and size.
+  const front = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(text)
+  if (!front) fail(`${where}: frontmatter must be exactly name + one-line description`)
+  else {
+    if (front[1] !== name) fail(`${where}: name "${front[1]}" does not match the folder`)
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || name.length > 64) fail(`${where}: bad name`)
+    if (front[2].length > 1024) fail(`${where}: description is ${front[2].length} characters (max 1024)`)
+  }
+  const lines = text.split('\n').length
+  if (lines >= 500) fail(`${where}: ${lines} lines (must be under 500)`)
+  // 3. Banned text.
+  for (const banned of BANNED) if (text.includes(banned)) fail(`${where}: contains "${banned}"`)
+  if (/(?<!\\)\$/.test(text)) fail(`${where}: unescaped $`)
+  for (const word of new Set(text.toLowerCase().match(/[a-z]+/g)))
+    if (CODENAME_HASHES.has(sha256(word))) fail(`${where}: contains an internal codename ("${word}")`)
+  // 4. No unreleased skill names (single words only when written as `code`).
+  for (const other of unreleased) {
+    const pattern = other.includes('-') ? new RegExp(`\\b${other}\\b`) : new RegExp(`\`${other}\``)
+    if (pattern.test(text)) fail(`${where}: names unreleased skill "${other}"`)
+  }
+}
+
+// 5. One version, description and keyword list everywhere.
+const json = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'))
+const versions = {
+  'catalog.yaml': catalog.version,
+  [`${PLUGIN}/.claude-plugin/plugin.json`]: json(`${PLUGIN}/.claude-plugin/plugin.json`).version,
+  [`${PLUGIN}/plugin.json`]: json(`${PLUGIN}/plugin.json`).version,
+  '.claude-plugin/marketplace.json': json('.claude-plugin/marketplace.json').plugins[0].version,
+}
+if (new Set(Object.values(versions)).size !== 1) fail(`versions differ: ${JSON.stringify(versions)}`)
+for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, `${PLUGIN}/plugin.json`]) {
+  const manifest = json(path)
+  if (manifest.description !== catalog.description) fail(`${path}: description differs from catalog.yaml: run npm run build`)
+  if (JSON.stringify(manifest.keywords) !== JSON.stringify(catalog.keywords)) fail(`${path}: keywords differ from catalog.yaml: run npm run build`)
+  if (manifest.license !== catalog.license) fail(`${path}: license differs from catalog.yaml: run npm run build`)
+}
+
+// 6. Built output matches a fresh build (catches hand edits and stale output).
+const fresh = mkdtempSync(join(tmpdir(), 'playbooks-'))
+buildSkills(fresh, catalog)
+for (const name of released) {
+  const path = join('skills', name, 'SKILL.md')
+  if (!existsSync(join(plugin, path)) || readFileSync(join(plugin, path), 'utf8') !== readFileSync(join(fresh, path), 'utf8'))
+    fail(`${PLUGIN}/${path} is stale: run npm run build`)
+}
+for (const file of ['README.md', 'LICENSE'])
+  if (!existsSync(join(plugin, file)) || readFileSync(join(plugin, file), 'utf8') !== readFileSync(join(ROOT, file), 'utf8'))
+    fail(`${PLUGIN}/${file} is missing or stale: run npm run build`)
+
+// 7. Store files.
+const readme = readFileSync(join(plugin, 'README.md'), 'utf8')
+if (readme.split(/\s+/).filter(Boolean).length < 40) fail('README.md has fewer than 40 words')
+if (!existsSync(join(plugin, 'mcp.json'))) fail(`${PLUGIN}/mcp.json is missing`)
+if (existsSync(join(plugin, '.mcp.json'))) fail(`${PLUGIN}/.mcp.json must not exist: mcp.json is the one connector file`)
+const junk = execFileSync('find', [plugin, '-name', '.DS_Store'], { encoding: 'utf8' }).trim()
+if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
+for (const icon of ['icon', 'icon-dark', 'logo', 'logo-dark']) {
+  const file = join(plugin, 'assets', `${icon}.png`)
+  if (!existsSync(file)) { fail(`assets/${icon}.png is missing`); continue }
+  const png = readFileSync(file)
+  const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)]
+  if (width < 48 || height < 48) fail(`assets/${icon}.png is ${width}x${height} (min 48x48)`)
+}
+
+// 8. Anthropic's validator (strict: warnings fail too).
+try {
+  execFileSync('claude', ['plugin', 'validate', '--strict', plugin], { stdio: 'pipe' })
+  execFileSync('claude', ['plugin', 'validate', '--strict', ROOT], { stdio: 'pipe' })
+} catch (error) {
+  if (error.code === 'ENOENT') fail('claude CLI not found: install @anthropic-ai/claude-code to run its validator')
+  else fail(`claude plugin validate failed:\n${error.stdout ?? ''}${error.stderr ?? ''}`)
+}
+
+if (errors.length) {
+  console.error(`validate: ${errors.length} problem(s)\n- ${errors.join('\n- ')}`)
+  process.exit(1)
+}
+console.log(`validate: ok (${built.length} skills, version ${catalog.version})`)

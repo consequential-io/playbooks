@@ -1,0 +1,38 @@
+# Release switch: only skills listed here are built into the plugin.
+# The other skills stay in src/skills/ and are not shipped.
+version: 0.0.1
+# Written into both plugin manifests by the build.
+license: MIT
+description: >-
+  Ecommerce ad-spend skills judged on settled orders and profit: tracking check,
+  Google vs. settled revenue, weekly digest, exec summary and negative keywords.
+  Uses the Consequential connector.
+keywords:
+  - ecommerce
+  - shopify
+  - google-ads
+  - paid-media
+  - ad-spend
+  - attribution
+  - poas
+  - roas
+  - marketing-analytics
+  - performance-marketing
+  - negative-keywords
+  - weekly-report
+skills:
+  - name: tracking-check
+    title: Tracking check
+    line: Check whether tracking and attribution can be trusted before acting on the numbers.
+  - name: google-says
+    title: What Google says vs. what made money
+    line: Put Google Ads' reported conversions next to settled orders and profit, per campaign.
+  - name: weekly-digest
+    title: Weekly digest
+    line: The Monday performance digest, with pace to plan, highlights, flags and up to three actions.
+  - name: exec-summary
+    title: Exec summary
+    line: A monthly summary for a CEO or founder, in under 400 words.
+  - name: negative-keywords
+    title: Negative keywords
+    line: Mine negative keywords for a new Google search campaign, ready to import.

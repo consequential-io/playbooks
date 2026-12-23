@@ -1,0 +1,89 @@
+// Builds the released skills into plugins/consequential/ from src/ and catalog.yaml.
+// Only skills listed in catalog.yaml are built; the rest stay as sources.
+import { execFileSync } from 'node:child_process'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parse } from 'yaml'
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+export const PLUGIN = 'plugins/consequential'
+const INCLUDE = /^<!-- include: (shared\/[a-z-]+\.md) -->$/gm
+
+export const readCatalog = () => parse(readFileSync(join(ROOT, 'catalog.yaml'), 'utf8'))
+
+const read = (path) => readFileSync(join(ROOT, path), 'utf8')
+
+/** Expands include markers, fills {{skill}} and escapes `$` so no assistant reads it as an argument. */
+export function renderSkill(source, name) {
+  const expanded = source.replace(INCLUDE, (_, path) => read(join('src', path)).trimEnd())
+  return expanded.replaceAll('{{skill}}', name).replace(/(?<!\\)\$/g, '\\$')
+}
+
+function getStarted(catalog) {
+  const list = catalog.skills.map((skill) => `- **${skill.title}:** ${skill.line}`).join('\n')
+  return [
+    '---',
+    'name: get-started',
+    'description: Use when the user wants to set up, sign up for, or connect Consequential, or asks what the Consequential skills can do.',
+    '---',
+    '',
+    '# Get started with Consequential',
+    '',
+    read('src/shared/onboarding.md')
+      .trimEnd()
+      .replace('continue with this skill', 'go to "When the connector works"')
+      .replace('Offer export mode (mode 3 under "Data") if this skill can run on exports. Otherwise say what the skill needs and stop.', 'Say that most skills can also run on exports the user supplies.'),
+    '',
+    '## When the connector works',
+    'Name the workspace, then offer these skills:',
+    list,
+    '',
+  ].join('\n')
+}
+
+/** Writes the built skills (and README) for every catalog entry into `out`/skills. */
+export function buildSkills(out, catalog = readCatalog()) {
+  rmSync(join(out, 'skills'), { recursive: true, force: true })
+  const write = (name, text) => {
+    mkdirSync(join(out, 'skills', name), { recursive: true })
+    writeFileSync(join(out, 'skills', name, 'SKILL.md'), renderSkill(text, name))
+  }
+  for (const { name } of catalog.skills) write(name, read(`src/skills/${name}.md`))
+  write('get-started', getStarted(catalog))
+  cpSync(join(ROOT, 'README.md'), join(out, 'README.md'))
+  cpSync(join(ROOT, 'LICENSE'), join(out, 'LICENSE'))
+}
+
+/** Writes the catalog's shared fields into a JSON file (a manifest, or a marketplace entry). */
+function syncJson(path, fields, entry) {
+  const file = join(ROOT, path)
+  const json = JSON.parse(readFileSync(file, 'utf8'))
+  Object.assign(entry ? json.plugins[0] : json, fields)
+  writeFileSync(file, `${JSON.stringify(json, undefined, 2)}\n`)
+}
+
+function main() {
+  const catalog = readCatalog()
+  const plugin = join(ROOT, PLUGIN)
+  buildSkills(plugin, catalog)
+  const manifest = { version: catalog.version, description: catalog.description, keywords: catalog.keywords, license: catalog.license }
+  syncJson(`${PLUGIN}/.claude-plugin/plugin.json`, manifest)
+  syncJson(`${PLUGIN}/plugin.json`, manifest)
+  syncJson('.claude-plugin/marketplace.json', { version: catalog.version, keywords: catalog.keywords }, true)
+
+  const dist = join(ROOT, 'dist')
+  rmSync(dist, { recursive: true, force: true })
+  mkdirSync(join(dist, 'zips'), { recursive: true })
+  for (const name of [...catalog.skills.map((skill) => skill.name), 'get-started']) {
+    // ZIP root is the skill folder itself (claude.ai upload format).
+    execFileSync('zip', ['-qr', join(dist, 'zips', `${name}.zip`), name], { cwd: join(plugin, 'skills') })
+  }
+  writeFileSync(
+    join(dist, 'catalog.json'),
+    `${JSON.stringify({ version: catalog.version, skills: catalog.skills }, undefined, 2)}\n`
+  )
+  console.log(`built ${catalog.skills.length} skills + get-started, version ${catalog.version}`)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main()
