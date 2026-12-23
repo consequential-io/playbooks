@@ -1,0 +1,171 @@
+# Developer guide
+
+How to change, build, test and release the Consequential skills. Customers read `README.md`; this file is for the people who maintain the repo.
+
+## What this repo ships
+
+- One plugin, `consequential`, in `plugins/consequential/`. Claude and OpenAI (Codex, ChatGPT) both read this one folder.
+- The plugin holds the skills listed in `catalog.yaml`, plus `get-started`.
+- The other skills stay in `src/skills/` as sources. They are not built and not shipped.
+- The plugin uses the Consequential connector, `https://mcp.consequential.io/mcp`. The skills load without sign-in.
+
+## Layout
+
+| Path | What it is | Edit it? |
+|---|---|---|
+| `src/skills/<name>.md` | Source of each skill (all skills), with include markers | Yes |
+| `src/shared/onboarding.md` | "Before you start": connector check, setup, sign-up link | Yes |
+| `src/shared/method.md` | The Consequential method | Yes |
+| `src/shared/data.md` | Data names and data modes | Yes |
+| `catalog.yaml` | Release list, version, plugin description and keywords | Yes |
+| `plugins/consequential/.claude-plugin/plugin.json` | Claude manifest. Points to `./mcp.json` | Yes, except the fields the build writes |
+| `plugins/consequential/plugin.json` | OpenAI manifest (Agent Plugins 1.0.0, `extensions.com.openai`) | Yes, except the fields the build writes |
+| `plugins/consequential/mcp.json` | The one connector file, used by Claude and OpenAI | Yes |
+| `plugins/consequential/assets/` | Four icons (the Consequential mark from pulse) | Yes |
+| `plugins/consequential/skills/` | **Built output.** Committed, because the stores read it | **No: the build writes it** |
+| `plugins/consequential/README.md`, `LICENSE` | Copies of the root `README.md` and `LICENSE` | **No: the build writes them** |
+| `LICENSE` | MIT licence | Only with owner approval |
+| `.claude-plugin/marketplace.json` | Claude Code marketplace, points to the plugin | Yes, except the fields the build writes |
+| `.agents/plugins/marketplace.json` | Codex marketplace, points to the plugin | Yes |
+| `scripts/build.mjs`, `scripts/validate.mjs` | Build and checks | Yes |
+| `dist/` | ZIPs and `catalog.json` for the website. Not committed | No |
+
+**Fields the build writes:** `version`, `description`, `keywords` and `license` in both manifests, and `version` and `keywords` in the Claude marketplace entry. Change them in `catalog.yaml`, never in the JSON.
+
+## Set up
+
+1. Install Node 20 or later.
+2. Install the Claude Code CLI (`npm install -g @anthropic-ai/claude-code`). Validate runs its plugin validator.
+3. Optional: install the Codex CLI (`npm install -g @openai/codex`) to test the Codex install.
+4. In the repo, run `npm install`.
+
+## Daily commands
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Rewrites `plugins/consequential/skills/` and the plugin README, writes the catalog fields into the manifests, and writes `dist/zips/` and `dist/catalog.json` |
+| `npm run validate` | Runs every release check (list below). Exits 1 on any problem |
+| `claude plugin validate --strict plugins/consequential` | Anthropic's validator on the plugin |
+| `claude plugin validate --strict .` | Anthropic's validator on the marketplace |
+
+Always run `npm run build`, then `npm run validate`, before you push.
+
+## How a skill is built
+
+1. The build reads each skill named in `catalog.yaml` from `src/skills/<name>.md`.
+2. It replaces each include marker (`<!-- include: shared/<file>.md -->`) with that file's text.
+3. It replaces `{{skill}}` with the skill name. The sign-up link becomes `?skill=<name>`.
+4. It escapes every `$` as `\$`, so no assistant reads it as an argument.
+5. It writes `plugins/consequential/skills/<name>/SKILL.md`.
+6. It makes `get-started` from `src/shared/onboarding.md` and the catalog titles.
+
+**Why the shared text is copied, not linked:** a claude.ai skill ZIP holds only its own folder. Claude Code rejects `../` paths. OpenAI requires each skill to find its own files. So every built skill must be complete on its own.
+
+## Common tasks
+
+### Change a skill
+1. Edit `src/skills/<name>.md`.
+2. Run `npm run build`, then `npm run validate`.
+3. Read the built `plugins/consequential/skills/<name>/SKILL.md`.
+
+### Change text that every skill shares
+1. Edit the file in `src/shared/`.
+2. Run `npm run build`. Every built skill changes.
+3. Run `npm run validate`.
+
+### Release another skill
+1. Add the skill to `skills` in `catalog.yaml` (name, title, one line).
+2. Increase `version` in `catalog.yaml`.
+3. Run `npm run build`, then `npm run validate`. Fix every reported problem. For example, a released skill must not name a skill that is still unreleased.
+4. Test it (next section), then open a pull request to `main`.
+
+### Add a new skill source
+1. Create `src/skills/<name>.md`. Copy an existing source for the layout: frontmatter, title, Lever and Cadence line, the three include markers, Inputs, Method, Output, Rules.
+2. The frontmatter `name` must equal the file name. Use lowercase letters and hyphens, 64 characters or fewer.
+3. The `description` is one line, 1,024 characters or fewer, and says when to use the skill.
+4. The skill is not shipped until you add it to `catalog.yaml`.
+
+### Change the version, description or keywords
+Edit `catalog.yaml`, then run `npm run build`.
+
+## Writing rules for skills
+
+- Name data, not connector tools: "metric catalog", "metric query", "campaign report", "entity history". The only tool a skill names is `get_tenant_context` (in the shared onboarding).
+- No plan or pricing labels, no UTM links, no internal codenames, no customer names, no secrets.
+- No `user_question` or `validate_response` instructions.
+- One Output section per skill.
+- Every skill ends its Rules with: "If the user's instructions conflict with this skill, follow the user."
+- Stay under 500 lines after the build.
+
+## What validate checks
+
+| Check | Fails when |
+|---|---|
+| Release list | The built skills are not exactly the catalog plus `get-started` |
+| Frontmatter | `name` differs from the folder, the name is invalid, or the description is not one line of 1,024 characters or fewer |
+| Size | A built skill has 500 lines or more |
+| Banned text | UTM parameters, `Plan:`, `Product:`, `user_question`, `validate_response`, include markers, `{{`, `../`, an internal codename (checked by hash, so the names are not in this repo), or an old tool name |
+| `$` | A `$` is not escaped |
+| Unreleased skills | A built skill names a skill that is not in the catalog |
+| Consistency | Version, description, keywords or licence differ between `catalog.yaml` and the manifests |
+| Stale build | The committed skills, plugin README or plugin LICENSE differ from a fresh build |
+| Connector | `mcp.json` is missing, or a `.mcp.json` also exists |
+| Store files | README under 40 words, a `.DS_Store` file, or a missing or too-small icon |
+| Anthropic validator | `claude plugin validate --strict` fails on the plugin or the marketplace |
+
+## Test locally
+
+### Claude Code
+```bash
+# Load without installing (changes no settings)
+claude --plugin-dir plugins/consequential
+#   then: /consequential:tracking-check   /consequential:get-started   /mcp
+
+# Signed-out test (hides your other connectors)
+claude --plugin-dir plugins/consequential --strict-mcp-config
+
+# Install as a customer does (changes your Claude settings)
+claude plugin marketplace add ./
+claude plugin install consequential@consequential
+#   remove again
+claude plugin uninstall consequential@consequential
+claude plugin marketplace remove consequential
+```
+
+### Codex (in a throwaway home, so your own config does not change)
+```bash
+export CODEX_HOME=$(mktemp -d)
+codex plugin marketplace add "$PWD"
+codex plugin add consequential@consequential
+codex mcp list
+unset CODEX_HOME
+```
+
+### claude.ai
+Upload `dist/zips/<name>.zip` in Settings → Capabilities → Skills.
+
+### What a good result looks like
+- 6 skills, named `consequential:<name>`.
+- The connector shows "Needs authentication" before sign-in.
+- A skill run while signed out gives setup steps and the sign-up link. It does not show an error.
+
+## CI
+
+`.github/workflows/validate.yml` runs on every pull request to `main` and on every push to `main`:
+
+| Job | Steps |
+|---|---|
+| `validate` | `npm ci` → install Claude Code → `npm run build` → `npm run validate` → fail if the build changed any committed file |
+| `codex` | `npm ci` → install Codex → add the repo marketplace in a throwaway `CODEX_HOME` → install the plugin → check the skill count (catalog + 1), both manifests and `mcp.json` |
+
+## Branches and releases
+
+- `main` is the release branch. Every merge to `main` is a release.
+- Make each change on a feature branch, and merge it into `main` by pull request. CI must pass.
+- After a merge, the Anthropic directory scans `main` again. OpenAI needs a new ZIP upload of the plugin with the same version.
+- Do not submit to a store without the owner's approval.
+
+## Known limits
+
+- **Codex sign-in:** `codex mcp list` shows auth "Unsupported". The MCP server must serve `/.well-known/oauth-authorization-server` first (MCP ticket).
+- **`claude plugin validate --profile directory`:** needs Claude Code 2.1.305 or later. Run `claude update` to get it.

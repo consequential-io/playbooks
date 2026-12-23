@@ -1,0 +1,32 @@
+{
+  "name": "consequential",
+  "owner": {
+    "name": "Consequential",
+    "url": "https://consequential.io"
+  },
+  "metadata": {
+    "description": "Consequential skills for ecommerce ad spend and revenue optimization."
+  },
+  "plugins": [
+    {
+      "name": "consequential",
+      "source": "./plugins/consequential",
+      "version": "1.0.0",
+      "category": "productivity",
+      "keywords": [
+        "ecommerce",
+        "shopify",
+        "google-ads",
+        "paid-media",
+        "ad-spend",
+        "attribution",
+        "poas",
+        "roas",
+        "marketing-analytics",
+        "performance-marketing",
+        "negative-keywords",
+        "weekly-report"
+      ]
+    }
+  ]
+}

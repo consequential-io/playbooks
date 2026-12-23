@@ -1,0 +1,20 @@
+{
+  "name": "consequential",
+  "interface": {
+    "displayName": "Consequential"
+  },
+  "plugins": [
+    {
+      "name": "consequential",
+      "source": {
+        "source": "local",
+        "path": "./plugins/consequential"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

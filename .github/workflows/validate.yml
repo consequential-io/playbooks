@@ -1,0 +1,54 @@
+name: validate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  # Build, run every release check, and run Anthropic's validator.
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # validate.mjs runs `claude plugin validate --strict` (Anthropic's validator). No sign-in needed.
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: npm run build
+      - run: npm run validate
+      # The build must not change anything: the committed plugin is the built one.
+      - run: git diff --exit-code -- plugins .claude-plugin
+
+  # Codex has no validate command, so install the committed plugin the way a Codex user does.
+  codex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm install -g @openai/codex
+      - name: Install the plugin from the repo marketplace
+        run: |
+          export CODEX_HOME="$(mktemp -d)"
+          echo "CODEX_HOME=$CODEX_HOME" >> "$GITHUB_ENV"
+          codex plugin marketplace add "$PWD"
+          codex plugin list | grep 'consequential@consequential'
+          codex plugin add consequential@consequential
+      - name: Check what Codex installed
+        run: |
+          installed=$(echo "$CODEX_HOME"/plugins/cache/consequential/consequential/*)
+          expected=$(node -e "import('yaml').then(({parse}) => console.log(parse(require('fs').readFileSync('catalog.yaml','utf8')).skills.length + 1))")
+          actual=$(find "$installed/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+          echo "skills: expected $expected (catalog + get-started), installed $actual"
+          test "$actual" -eq "$expected"
+          test -f "$installed/plugin.json"
+          test -f "$installed/.claude-plugin/plugin.json"
+          test -f "$installed/mcp.json"
