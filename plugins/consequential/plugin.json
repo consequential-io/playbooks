@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "consequential",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "Ecommerce ad-spend skills judged on settled orders and profit: tracking check, Google vs. settled revenue, weekly digest, exec summary and negative keywords. Uses the Consequential connector.",
   "author": {
     "name": "Consequential",
