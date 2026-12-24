@@ -39,11 +39,7 @@
           "Can I trust my tracking this month?",
           "What does Google say vs. what actually made money?",
           "Write this week's performance digest."
-        ],
-        "composerIcon": "./assets/icon.png",
-        "composerIconDark": "./assets/icon-dark.png",
-        "logo": "./assets/logo.png",
-        "logoDark": "./assets/logo-dark.png"
+        ]
       },
       "onboardingSkill": "./skills/get-started/SKILL.md"
     }
