@@ -31,6 +31,10 @@ The skills read your data only through the Consequential connector, with your ow
 
 https://consequential.io
 
+## Contributing
+
+This repo does not accept outside pull requests. To report a problem, open an issue. To report a security problem, read [SECURITY.md](https://github.com/consequential-io/playbooks/blob/main/SECURITY.md).
+
 ## Developers
 
 To change or release these skills, read [DEVELOPER.md](https://github.com/consequential-io/playbooks/blob/main/DEVELOPER.md).

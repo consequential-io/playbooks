@@ -162,6 +162,8 @@ Upload `dist/zips/<name>.zip` in Settings → Capabilities → Skills.
 
 - `main` is the release branch. Every merge to `main` is a release.
 - Make each change on a feature branch, and merge it into `main` by pull request. CI must pass.
+- The `main-protection` ruleset enforces this: no direct push, no force-push, no deletion. Each pull request needs 1 approval from `@consequential-io/admins` (see `.github/CODEOWNERS`), resolved review threads, and green `validate` and `codex` checks. A new push dismisses old approvals. Admins can bypass only through a pull request.
+- Only org members have access: the `admins` team (admin) and the `developers` team (write). Forking is off.
 - After a merge, the Anthropic directory scans `main` again. OpenAI needs a new ZIP upload of the plugin with the same version.
 - Do not submit to a store without the owner's approval.
 
