@@ -170,4 +170,5 @@ Upload `dist/zips/<name>.zip` in Settings → Capabilities → Skills.
 ## Known limits
 
 - **Codex sign-in:** `codex mcp list` shows auth "Unsupported". The MCP server must serve `/.well-known/oauth-authorization-server` first (MCP ticket).
+- **No auth block in `mcp.json`:** the Anthropic directory refuses `oauth`, `extensions` and `streamable-http` in an MCP file, so `mcp.json` holds only `type: http` and the URL. Sign-in comes from the server's OAuth discovery, for Claude and for OpenAI. Do not add the `extensions.com.openai.auth` block back.
 - **`claude plugin validate --profile directory`:** needs Claude Code 2.1.305 or later. Run `claude update` to get it.

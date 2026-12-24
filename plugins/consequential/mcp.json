@@ -2,19 +2,8 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
     "consequential": {
-      "type": "streamable-http",
-      "url": "https://mcp.consequential.io/mcp",
-      "extensions": {
-        "com.openai": {
-          "auth": {
-            "type": "oauth",
-            "authorizationUrl": "https://app.consequential.io/api/v1/oauth/authorize",
-            "tokenUrl": "https://app.consequential.io/api/v1/oauth/token",
-            "registrationUrl": "https://app.consequential.io/api/v1/oauth/register",
-            "client": { "mode": "dcr" }
-          }
-        }
-      }
+      "type": "http",
+      "url": "https://mcp.consequential.io/mcp"
     }
   }
 }
