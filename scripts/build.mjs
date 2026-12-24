@@ -51,7 +51,9 @@ export function buildSkills(out, catalog = readCatalog()) {
   }
   for (const { name } of catalog.skills) write(name, read(`src/skills/${name}.md`))
   write('get-started', getStarted(catalog))
-  cpSync(join(ROOT, 'README.md'), join(out, 'README.md'))
+  // The Anthropic directory refuses install steps and shell commands in plugin text, so the plugin's
+  // README is the repo README without its Install section.
+  writeFileSync(join(out, 'README.md'), read('README.md').replace(/## Install\n[\s\S]*?(?=\n## )/, '').replace(/\n{3,}/g, '\n\n'))
   cpSync(join(ROOT, 'LICENSE'), join(out, 'LICENSE'))
 }
 

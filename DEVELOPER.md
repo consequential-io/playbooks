@@ -23,7 +23,7 @@ How to change, build, test and release the Consequential skills. Customers read 
 | `plugins/consequential/mcp.json` | The one connector file, used by Claude and OpenAI | Yes |
 | `plugins/consequential/assets/` | `icon.png` only (the Consequential mark from pulse). The Anthropic directory refuses any other image or font in a new plugin | Yes |
 | `plugins/consequential/skills/` | **Built output.** Committed, because the stores read it | **No: the build writes it** |
-| `plugins/consequential/README.md`, `LICENSE` | Copies of the root `README.md` and `LICENSE` | **No: the build writes them** |
+| `plugins/consequential/README.md`, `LICENSE` | The root `README.md` without its Install section, and the root `LICENSE` | **No: the build writes them** |
 | `LICENSE` | MIT licence | Only with owner approval |
 | `.claude-plugin/marketplace.json` | Claude Code marketplace, points to the plugin | Yes, except the fields the build writes |
 | `.agents/plugins/marketplace.json` | Codex marketplace, points to the plugin | Yes |
@@ -90,6 +90,7 @@ Edit `catalog.yaml`, then run `npm run build`.
 
 ## Writing rules for skills
 
+- Do not write install steps, shell commands, settings paths or the other directory words (see "What validate checks"). The directory matches words, so "installed" or "visitor agent" fails too. Install steps go only in the Install section of the root README, which the build leaves out of the plugin.
 - Name data, not connector tools: "metric catalog", "metric query", "campaign report", "entity history". The only tool a skill names is `get_tenant_context` (in the shared onboarding).
 - No plan or pricing labels, no UTM links, no internal codenames, no customer names, no secrets.
 - No `user_question` or `validate_response` instructions.
@@ -110,6 +111,7 @@ Edit `catalog.yaml`, then run `npm run build`.
 | Consistency | Version, description, keywords or licence differ between `catalog.yaml` and the manifests |
 | Stale build | The committed skills, plugin README or plugin LICENSE differ from a fresh build |
 | Connector | `mcp.json` is missing, or a `.mcp.json` also exists |
+| Directory words | Plugin text (skills, README, manifests) has words the Anthropic directory refuses: install, download, settings, credentials, hooks, agents, package managers, shell commands, `$VARS`, `--options`, `/mcp`, `.mcp.json`, `CLAUDE.md`, hook names, character codes, or links with spaces. Web addresses are ignored |
 | Store files | README under 40 words, a `.DS_Store` file, or a missing or too-small icon, another image or font, or text that names one |
 | Anthropic validator | `claude plugin validate --strict` fails on the plugin or the marketplace |
 

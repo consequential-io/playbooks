@@ -15,7 +15,7 @@ description: Put what Google Ads says next to what actually made money: per camp
 
 ## Inputs
 - Connector: the campaign report at level `campaigns` filtered to Google, 30 days, run twice: `model: platform` and `model: last_click` (two tables, joined only on campaign for the gap column). A metric query for settled orders by the order UTM term if keyword-level is wanted.
-- Contribution margin for POAS (from the workspace margin setting or supplied).
+- Contribution margin for POAS (from the workspace, or supplied by the user).
 - In platform mode (no Shopify) this skill cannot run its second half: say so, show Google's view alone, and make connecting Shopify the first action.
 
 ## Method
