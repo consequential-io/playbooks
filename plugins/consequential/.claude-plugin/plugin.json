@@ -25,11 +25,6 @@
     "negative-keywords",
     "weekly-report"
   ],
-  "mcpServers": {
-    "consequential": {
-      "type": "http",
-      "url": "https://mcp.consequential.io/mcp"
-    }
-  },
+  "mcpServers": "./mcp.json",
   "license": "MIT"
 }

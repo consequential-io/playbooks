@@ -92,19 +92,22 @@ const readme = readFileSync(join(plugin, 'README.md'), 'utf8')
 if (readme.split(/\s+/).filter(Boolean).length < 40) fail('README.md has fewer than 40 words')
 if (!existsSync(join(plugin, 'mcp.json'))) fail(`${PLUGIN}/mcp.json is missing`)
 if (existsSync(join(plugin, '.mcp.json'))) fail(`${PLUGIN}/.mcp.json must not exist: Claude Code would load it as a second connector`)
-// The Anthropic directory allows only these keys on a remote server, so Claude's server is inline in its manifest
-// and mcp.json (with the OpenAI auth block) is for OpenAI and Codex only. Both must point at the same URL.
-const claudeServers = Object.values(json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers ?? {})
-const openaiServers = Object.values(json(`${PLUGIN}/mcp.json`).mcpServers ?? {})
-const allowedKeys = ['type', 'url', 'headers', 'timeout', 'alwaysLoad', 'oauth', 'name', 'title', 'displayName', 'description']
-for (const s of claudeServers) {
+// The Anthropic directory refuses an MCP file with anything but plain remote-server fields (no oauth, no
+// extensions, no ${...}). Claude Code and Codex both read this one file, so keep it to that form.
+const allowedKeys = ['type', 'url', 'headers', 'timeout', 'alwaysLoad', 'name', 'title', 'displayName', 'description']
+const mcpText = readFileSync(join(plugin, 'mcp.json'), 'utf8')
+const mcp = JSON.parse(mcpText)
+const extraTop = Object.keys(mcp).filter((k) => !['$schema', 'description', 'mcpServers'].includes(k))
+if (extraTop.length) fail(`mcp.json has top-level keys the directory refuses: ${extraTop.join(', ')}`)
+if (mcpText.includes('${')) fail('mcp.json must not use ${...}')
+for (const [name, s] of Object.entries(mcp.mcpServers ?? {})) {
   const extra = Object.keys(s).filter((k) => !allowedKeys.includes(k))
-  if (extra.length) fail(`Claude manifest MCP server has keys the directory refuses: ${extra.join(', ')}`)
-  if (!['http', 'sse'].includes(s.type)) fail(`Claude manifest MCP server type must be http or sse, not ${s.type}`)
+  if (extra.length) fail(`mcp.json server ${name} has keys the directory refuses: ${extra.join(', ')}`)
+  if (!['http', 'sse'].includes(s.type)) fail(`mcp.json server ${name}: type must be http or sse, not ${s.type}`)
+  if (!String(s.url).startsWith('https://')) fail(`mcp.json server ${name}: url must be https`)
 }
-const urls = (list) => list.map((s) => s.url).sort().join(' ')
-if (!claudeServers.length || urls(claudeServers) !== urls(openaiServers))
-  fail(`connector URLs differ: Claude manifest [${urls(claudeServers)}], mcp.json [${urls(openaiServers)}]`)
+if (json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers !== './mcp.json')
+  fail('Claude manifest mcpServers must be "./mcp.json": Codex rejects an inline object')
 const junk = execFileSync('find', [plugin, '-name', '.DS_Store'], { encoding: 'utf8' }).trim()
 if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
 for (const icon of ['icon', 'icon-dark', 'logo', 'logo-dark']) {
