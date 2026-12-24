@@ -1,0 +1,47 @@
+name: Bug report
+description: A skill gave a wrong result, or the plugin does not install or load.
+labels: [bug]
+body:
+  - type: dropdown
+    id: skill
+    attributes:
+      label: Skill
+      options:
+        - tracking-check
+        - google-says
+        - weekly-digest
+        - exec-summary
+        - negative-keywords
+        - get-started
+        - Install or load (no skill)
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Where you ran it
+      options:
+        - Claude Code
+        - Claude Desktop
+        - claude.ai
+        - Codex
+        - ChatGPT
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: 0.0.1
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: Do not paste customer data, tokens or account details.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
