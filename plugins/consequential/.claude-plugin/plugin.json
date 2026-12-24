@@ -9,6 +9,8 @@
   },
   "homepage": "https://consequential.io",
   "repository": "https://github.com/consequential-io/playbooks",
+  "icon": "./assets/icon.png",
+  "privacyPolicyUrl": "https://consequential.io/privacy",
   "keywords": [
     "ecommerce",
     "shopify",
@@ -23,6 +25,11 @@
     "negative-keywords",
     "weekly-report"
   ],
-  "mcpServers": "./mcp.json",
+  "mcpServers": {
+    "consequential": {
+      "type": "http",
+      "url": "https://mcp.consequential.io/mcp"
+    }
+  },
   "license": "MIT"
 }
