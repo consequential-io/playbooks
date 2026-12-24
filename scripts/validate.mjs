@@ -91,7 +91,20 @@ for (const file of ['README.md', 'LICENSE'])
 const readme = readFileSync(join(plugin, 'README.md'), 'utf8')
 if (readme.split(/\s+/).filter(Boolean).length < 40) fail('README.md has fewer than 40 words')
 if (!existsSync(join(plugin, 'mcp.json'))) fail(`${PLUGIN}/mcp.json is missing`)
-if (existsSync(join(plugin, '.mcp.json'))) fail(`${PLUGIN}/.mcp.json must not exist: mcp.json is the one connector file`)
+if (existsSync(join(plugin, '.mcp.json'))) fail(`${PLUGIN}/.mcp.json must not exist: Claude Code would load it as a second connector`)
+// The Anthropic directory allows only these keys on a remote server, so Claude's server is inline in its manifest
+// and mcp.json (with the OpenAI auth block) is for OpenAI and Codex only. Both must point at the same URL.
+const claudeServers = Object.values(json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers ?? {})
+const openaiServers = Object.values(json(`${PLUGIN}/mcp.json`).mcpServers ?? {})
+const allowedKeys = ['type', 'url', 'headers', 'timeout', 'alwaysLoad', 'oauth', 'name', 'title', 'displayName', 'description']
+for (const s of claudeServers) {
+  const extra = Object.keys(s).filter((k) => !allowedKeys.includes(k))
+  if (extra.length) fail(`Claude manifest MCP server has keys the directory refuses: ${extra.join(', ')}`)
+  if (!['http', 'sse'].includes(s.type)) fail(`Claude manifest MCP server type must be http or sse, not ${s.type}`)
+}
+const urls = (list) => list.map((s) => s.url).sort().join(' ')
+if (!claudeServers.length || urls(claudeServers) !== urls(openaiServers))
+  fail(`connector URLs differ: Claude manifest [${urls(claudeServers)}], mcp.json [${urls(openaiServers)}]`)
 const junk = execFileSync('find', [plugin, '-name', '.DS_Store'], { encoding: 'utf8' }).trim()
 if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
 for (const icon of ['icon', 'icon-dark', 'logo', 'logo-dark']) {
