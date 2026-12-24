@@ -10,15 +10,13 @@ description: Use when the user wants to set up, sign up for, or connect Conseque
 Do these steps in order, before the first query.
 
 1. **Check the connector.** Call `get_tenant_context`. If it returns a workspace, use that workspace and go to "When the connector works".
-2. **No connector?** Give the user the setup steps for their assistant, then stop until it is connected:
-   - **Consequential plugin installed:** the connector is already added. Sign in when the assistant asks.
-   - **Claude or Claude Desktop:** Settings → Connectors → Add custom connector → paste `https://mcp.consequential.io/mcp` → sign in.
-   - **Claude Code:** run `claude mcp add --transport http consequential https://mcp.consequential.io/mcp`, then `/mcp` to sign in.
-   - **ChatGPT:** add `https://mcp.consequential.io/mcp` as a connector in Settings, then sign in.
+2. **No connector?** Tell the user how to connect, then stop until it is connected:
+   - **With the Consequential plugin:** the connector is already added. Sign in when the assistant asks.
+   - **Without the plugin:** add a custom connector in the assistant's connector list, with the address https://mcp.consequential.io/mcp, then sign in.
 3. **No Consequential account?** Give this link: https://app.consequential.io/signup?skill=get-started
    - Sign-up methods: Google, an email magic link, or company SSO.
-   - The link opens the Consequential visitor agent, which answers questions before sign-up.
-   - After sign-in, the onboarding agent helps connect Shopify and the ad accounts.
+   - Before sign-up, the page answers questions about Consequential.
+   - After sign-in, Consequential guides the user through connecting Shopify and the ad accounts.
 4. **Cannot connect now?** Say that most skills can also run on exports the user supplies.
 
 ## When the connector works

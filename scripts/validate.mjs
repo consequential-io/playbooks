@@ -84,7 +84,7 @@ for (const name of released) {
     fail(`${PLUGIN}/${path} is stale: run npm run build`)
 }
 for (const file of ['README.md', 'LICENSE'])
-  if (!existsSync(join(plugin, file)) || readFileSync(join(plugin, file), 'utf8') !== readFileSync(join(ROOT, file), 'utf8'))
+  if (!existsSync(join(plugin, file)) || readFileSync(join(plugin, file), 'utf8') !== readFileSync(join(fresh, file), 'utf8'))
     fail(`${PLUGIN}/${file} is missing or stale: run npm run build`)
 
 // 7. Store files.
@@ -108,6 +108,27 @@ for (const [name, s] of Object.entries(mcp.mcpServers ?? {})) {
 }
 if (json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers !== './mcp.json')
   fail('Claude manifest mcpServers must be "./mcp.json": Codex rejects an inline object')
+// The Anthropic directory refuses plugin text that matches these (by word, so harmless text can trip it):
+// install steps, shell commands, package managers, variables, settings or credential file names, hook names,
+// agent files, CLI options, character codes, and links that are not plain [text](target). Web addresses are fine.
+const DIRECTORY_WORDS = [
+  /\b(settings?|credentials?|hooks?|agents?|install\w*|download\w*|uninstall\w*)\b/i,
+  /\b(npm|npx|pnpm|yarn|bunx?|deno|uvx?|pipx?|pip3?|brew|curl|wget|git clone|sudo|chmod)\b/,
+  /\$[A-Za-z_{(]|\$\d/, /![`(]/, /(^|\s)--[a-z]/m, /&#?\w+;/, /(^|\s)\/(mcp|plugin|hooks|agents|config)\b/m,
+  /\.(mcp|claude)\.json|\b(CLAUDE|AGENTS|GEMINI)\.md\b|\bdaemon\.json\b|\.claude\//,
+  /\b(SessionStart|SessionEnd|PreToolUse|PostToolUse|UserPromptSubmit|SubagentStop|PreCompact|Notification)\b/,
+  /\b(allowedTools|permissionMode|mcpServers|user_config|CLAUDE_\w+)\b/, /\bwindow\.\w+/, /\]\([^)]*\s[^)]*\)/,
+]
+for (const file of readdirSync(plugin, { recursive: true }).filter((f) => /\.(md|json|txt|ya?ml)$/i.test(f))) {
+  // `mcpServers` in the Claude manifest and `$schema` in the JSON files are fields Claude Code reads, not text.
+  let text = readFileSync(join(plugin, file), 'utf8').replace(/https?:\/\/\S+/g, '')
+  if (file.endsWith('.json')) text = text.replace(/"(\$schema|mcpServers)":/g, '')
+  if (file === 'LICENSE') continue
+  for (const word of DIRECTORY_WORDS) {
+    const hit = text.match(word)
+    if (hit) fail(`${PLUGIN}/${file}: the directory refuses "${hit[0].trim()}" (${word})`)
+  }
+}
 const junk = execFileSync('find', [plugin, '-name', '.DS_Store'], { encoding: 'utf8' }).trim()
 if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
 // The Anthropic directory accepts no image or font in a new plugin except the icon, and only the Claude
@@ -137,6 +158,11 @@ for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, `${PLUGIN}/plugin.js
 try {
   execFileSync('claude', ['plugin', 'validate', '--strict', plugin], { stdio: 'pipe' })
   execFileSync('claude', ['plugin', 'validate', '--strict', ROOT], { stdio: 'pipe' })
+  // The directory's own subset of checks, on Claude Code 2.1.305+ (CI installs the latest). It does not run
+  // the directory's word policy, which DIRECTORY_WORDS above covers.
+  const help = execFileSync('claude', ['plugin', 'validate', '--help'], { encoding: 'utf8' })
+  if (help.includes('--profile')) execFileSync('claude', ['plugin', 'validate', '--profile', 'directory', '--strict', plugin], { stdio: 'pipe' })
+  else console.warn('validate: claude is older than 2.1.305, skipped --profile directory')
 } catch (error) {
   if (error.code === 'ENOENT') fail('claude CLI not found: install @anthropic-ai/claude-code to run its validator')
   else fail(`claude plugin validate failed:\n${error.stdout ?? ''}${error.stderr ?? ''}`)

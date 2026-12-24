@@ -2,8 +2,6 @@
 
 Skills for ecommerce ad spend, by [Consequential](https://consequential.io). They judge spend on settled store orders and profit, not on what the ad platforms report.
 
-**Not launched.** This repo is private until launch and will become public, history included. Do not commit customer names or data, credentials, internal system details or unreleased plans.
-
 ## Skills
 
 | Skill | What it does |
@@ -21,15 +19,25 @@ Skills for ecommerce ad spend, by [Consequential](https://consequential.io). The
 - **Codex:** `codex plugin marketplace add consequential-io/playbooks`, then `codex plugin add consequential@consequential`.
 - **Claude.ai:** download a skill ZIP, then upload it in Settings → Capabilities → Skills.
 
-The skills load without sign-in. To read your data, sign in to the Consequential connector (`https://mcp.consequential.io/mcp`) when your assistant asks. No account yet? Each skill gives you the sign-up link: Google, email magic link or company SSO.
-
 ## Data
+
+The skills load without sign-in. To read your data, sign in to the Consequential connector (https://mcp.consequential.io/mcp) when your assistant asks. No account yet? Each skill gives you the sign-up link: Google, email magic link or company SSO.
 
 The skills read your data only through the Consequential connector, with your own sign-in, one workspace at a time. They never change budgets, bids, ads or tracking. Without the connector, a skill can run on exports you supply.
 
+The skills send data requests only to the connector. The sign-up link opens https://app.consequential.io. Nothing else is fetched or sent.
+
+## Examples
+
+- "Can I trust my tracking this month?"
+- "What does Google Ads say vs. what actually made money, per campaign?"
+- "Write this week's Monday digest."
+
 ## Support
 
-https://consequential.io
+- Website: https://consequential.io
+- Privacy policy: https://consequential.io/privacy
+- Terms: https://consequential.io/terms
 
 ## Contributing
 
