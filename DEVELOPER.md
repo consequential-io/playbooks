@@ -21,7 +21,7 @@ How to change, build, test and release the Consequential skills. Customers read 
 | `plugins/consequential/.claude-plugin/plugin.json` | Claude manifest. Points to `./mcp.json` | Yes, except the fields the build writes |
 | `plugins/consequential/plugin.json` | OpenAI manifest (Agent Plugins 1.0.0, `extensions.com.openai`) | Yes, except the fields the build writes |
 | `plugins/consequential/mcp.json` | The one connector file, used by Claude and OpenAI | Yes |
-| `plugins/consequential/assets/` | Four icons (the Consequential mark from pulse) | Yes |
+| `plugins/consequential/assets/` | `icon.png` only (the Consequential mark from pulse). The Anthropic directory refuses any other image or font in a new plugin | Yes |
 | `plugins/consequential/skills/` | **Built output.** Committed, because the stores read it | **No: the build writes it** |
 | `plugins/consequential/README.md`, `LICENSE` | Copies of the root `README.md` and `LICENSE` | **No: the build writes them** |
 | `LICENSE` | MIT licence | Only with owner approval |
@@ -110,7 +110,7 @@ Edit `catalog.yaml`, then run `npm run build`.
 | Consistency | Version, description, keywords or licence differ between `catalog.yaml` and the manifests |
 | Stale build | The committed skills, plugin README or plugin LICENSE differ from a fresh build |
 | Connector | `mcp.json` is missing, or a `.mcp.json` also exists |
-| Store files | README under 40 words, a `.DS_Store` file, or a missing or too-small icon |
+| Store files | README under 40 words, a `.DS_Store` file, or a missing or too-small icon, another image or font, or text that names one |
 | Anthropic validator | `claude plugin validate --strict` fails on the plugin or the marketplace |
 
 ## Test locally

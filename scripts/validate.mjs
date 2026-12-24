@@ -110,12 +110,27 @@ if (json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers !== './mcp.json')
   fail('Claude manifest mcpServers must be "./mcp.json": Codex rejects an inline object')
 const junk = execFileSync('find', [plugin, '-name', '.DS_Store'], { encoding: 'utf8' }).trim()
 if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
-for (const icon of ['icon', 'icon-dark', 'logo', 'logo-dark']) {
-  const file = join(plugin, 'assets', `${icon}.png`)
-  if (!existsSync(file)) { fail(`assets/${icon}.png is missing`); continue }
-  const png = readFileSync(file)
+// The Anthropic directory accepts no image or font in a new plugin except the icon, and only the Claude
+// manifest's `icon` field may name it. An update must keep the live images exactly, so do not add any.
+const icon = join(plugin, 'assets', 'icon.png')
+if (!existsSync(icon)) fail('assets/icon.png is missing')
+else {
+  const png = readFileSync(icon)
   const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)]
-  if (width < 48 || height < 48) fail(`assets/${icon}.png is ${width}x${height} (min 48x48)`)
+  if (width < 48 || height < 48) fail(`assets/icon.png is ${width}x${height} (min 48x48)`)
+}
+const media = readdirSync(plugin, { recursive: true }).map((f) => join(plugin, f))
+  .filter((f) => /\.(png|jpe?g|gif|svg|webp|ico|bmp|avif|woff2?|ttf|otf|eot)$/i.test(f) && f !== icon)
+if (media.length) fail(`images or fonts other than assets/icon.png:\n${media.join('\n')}`)
+let mediaRefs = ''
+try {
+  mediaRefs = execFileSync('grep', ['-rnIE', '--exclude=plugin.json', '\\.(png|jpe?g|gif|svg|webp|ico|bmp|avif|woff2?|ttf|otf|eot)\\b', plugin], { encoding: 'utf8' }).trim()
+} catch {} // grep exits 1 when nothing matches
+if (mediaRefs) fail(`text names an image or font (only the Claude manifest's icon field may):\n${mediaRefs}`)
+for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, `${PLUGIN}/plugin.json`]) {
+  const refs = readFileSync(join(ROOT, path), 'utf8').match(/"[^"]*\.(png|jpe?g|gif|svg|webp|ico|bmp|avif|woff2?|ttf|otf|eot)"/gi) ?? []
+  const allowed = path.includes('.claude-plugin') && refs.length === 1 && json(path).icon === './assets/icon.png'
+  if (refs.length && !allowed) fail(`${path} names an image: ${refs.join(', ')}`)
 }
 
 // 8. Anthropic's validator (strict: warnings fail too).
