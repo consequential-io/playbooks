@@ -13,11 +13,9 @@ description: Model where the next ad dollar should go across channels and campai
 
 <!-- include: shared/data.md -->
 
-## Gate
-Run only if `tracking-check` passed in the last 30 days. In an account's first month, or while the data foundation is being built, output fixes and a measurement plan, not reallocation.
-
 ## Inputs
-- Connector: the campaign report at levels `channels` and `campaigns`, 60–90 days, `model: last_click`; entity history for top campaigns by spend; grades and the workspace margin setting.
+- Gate: run only if `tracking-check` passed in the last 30 days. In an account's first month, or while the data foundation is being built, output fixes and a measurement plan, not reallocation.
+- Connector: the campaign report at levels `channels` and `campaigns`, 60–90 days, `model: last_click`; entity history for top campaigns by spend; grades and the workspace's margin.
 - Google IS lost to budget (export), stock cover for hero SKUs, total budget, fixed commitments.
 - Incrementality readouts (calibration factor per channel) if any exist. None → say so and lower confidence on prospecting channels.
 

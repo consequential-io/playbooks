@@ -1,11 +1,11 @@
 ---
 name: anomaly-alert
-description: Scan daily performance for anomalies against 30-day rolling baselines (critical > 3 SD, warning > 2 SD, watch for 5% drift) across spend, settled orders, nCAC, POAS, CTR, conversion rate and AOV. Use weekly, or daily with the connector. Hands confirmed anomalies to shift-diagnosis.
+description: Scan daily performance for anomalies against 30-day rolling baselines (critical > 3 SD, warning > 2 SD, watch for 5% drift) across spend, settled orders, nCAC, POAS, CTR, conversion rate and AOV. Use weekly or daily. For the cause of a known spike use shift-diagnosis.
 ---
 
 # Anomaly alert
 
-**Lever:** flags only; diagnosis routes to the right lever. **Cadence:** Weekly; daily with connector.
+**Lever:** flags only; diagnosis routes to the right lever. **Cadence:** Weekly; daily when the connector is set up.
 
 <!-- include: shared/onboarding.md -->
 

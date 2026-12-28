@@ -1,20 +1,21 @@
 {
   "name": "consequential",
   "displayName": "Consequential",
-  "version": "0.0.1",
-  "description": "Ecommerce ad-spend skills judged on settled orders and profit: tracking check, Google vs. settled revenue, weekly digest, exec summary and negative keywords. Uses the Consequential connector.",
+  "version": "0.0.2",
+  "description": "18 ecommerce ad-spend skills judged on settled orders and profit, not platform reports: tracking and anomaly checks, weekly and monthly reports, forecasts, wasted spend and budget moves, Google search (negatives, Quality Score, impression share, bids) and creative and landing page tests. Uses the Consequential connector.",
   "author": {
     "name": "Consequential",
     "url": "https://consequential.io"
   },
   "homepage": "https://consequential.io",
   "repository": "https://github.com/consequential-io/playbooks",
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://consequential.io/privacy",
   "keywords": [
     "ecommerce",
     "shopify",
     "google-ads",
+    "meta-ads",
     "paid-media",
     "ad-spend",
     "attribution",
@@ -22,7 +23,12 @@
     "roas",
     "marketing-analytics",
     "performance-marketing",
+    "budget-allocation",
+    "forecasting",
+    "incrementality",
     "negative-keywords",
+    "quality-score",
+    "creative-testing",
     "weekly-report"
   ],
   "mcpServers": "./mcp.json",

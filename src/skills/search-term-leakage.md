@@ -19,8 +19,7 @@ description: Scan a Google search terms report for leakage: irrelevant and low-i
 - Connector: the campaign report at level `campaigns` filtered to Google, `model: last_click`, to replace platform conversions with settled orders at campaign level.
 - Brand context: products sold, brand terms, competitors, geographies served.
 
-## Keyword-level settled orders (available now)
-If Google ads carry `utm_term={keyword}`, a metric query on settled orders and revenue broken down by the order UTM term gives settled orders per keyword. Use it in place of platform conversions wherever the steps below say "settled orders", and say how much revenue has no term (tracking gap → `tracking-check`). Search terms, Quality Score, impression share, GAQL and Keyword Planner are not in the connector yet: use the Google Ads export.
+<!-- include: shared/keyword-orders.md -->
 
 ## Method
 1. **Theme the waste:** low intent (free, DIY, jobs, how to), wrong product, competitor, wrong geography, informational. Sum cost and settled orders per theme.

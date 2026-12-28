@@ -14,14 +14,15 @@ How to change, build, test and release the Consequential skills. Customers read 
 | Path | What it is | Edit it? |
 |---|---|---|
 | `src/skills/<name>.md` | Source of each skill (all skills), with include markers | Yes |
-| `src/shared/onboarding.md` | "Before you start": connector check, setup, sign-up link | Yes |
+| `src/shared/onboarding.md` | "Before you start": connector check, setup, sign-in. Lines ending in `<!-- plugin -->` or `<!-- zip -->` go only into that copy | Yes |
+| `src/shared/keyword-orders.md` | Keyword-level settled orders, for the Google search skills | Yes |
 | `src/shared/method.md` | The Consequential method | Yes |
 | `src/shared/data.md` | Data names and data modes | Yes |
 | `catalog.yaml` | Release list, version, plugin description and keywords | Yes |
 | `plugins/consequential/.claude-plugin/plugin.json` | Claude manifest. Points to `./mcp.json` | Yes, except the fields the build writes |
 | `plugins/consequential/plugin.json` | OpenAI manifest (Agent Plugins 1.0.0, `extensions.com.openai`) | Yes, except the fields the build writes |
 | `plugins/consequential/mcp.json` | The one connector file, used by Claude and OpenAI | Yes |
-| `plugins/consequential/assets/` | `icon.png` only (the Consequential mark from pulse). The Anthropic directory refuses any other image or font in a new plugin | Yes |
+| `plugins/consequential/.claude-plugin/icon.png` | The listing icon: 512×512, opaque, the Consequential mark centred on the brand dark. It sits next to `plugin.json`, as in Anthropic's own plugins. It is the only image the directory accepts. Changing it in an update needs an appeal | Yes |
 | `plugins/consequential/skills/` | **Built output.** Committed, because the stores read it | **No: the build writes it** |
 | `plugins/consequential/README.md`, `LICENSE` | The root `README.md` without its Install section, and the root `LICENSE` | **No: the build writes them** |
 | `LICENSE` | MIT licence | Only with owner approval |
@@ -54,10 +55,12 @@ Always run `npm run build`, then `npm run validate`, before you push.
 
 1. The build reads each skill named in `catalog.yaml` from `src/skills/<name>.md`.
 2. It replaces each include marker (`<!-- include: shared/<file>.md -->`) with that file's text.
-3. It replaces `{{skill}}` with the skill name. The sign-up link becomes `?skill=<name>`.
+3. It keeps each line ending in `<!-- plugin -->` for the plugin copy and each line ending in `<!-- zip -->` for the claude.ai ZIPs, and drops the other. The plugin copy has no web addresses in skill text: once the plugin is live, the Anthropic directory can stop an update over them. The ZIPs have no plugin, so they keep the connector address and the sign-up link.
+3a. It replaces `{{skill}}` with the skill name. The sign-up link in the ZIPs becomes `?skill=<name>`.
 4. It escapes every `$` as `\$`, so no assistant reads it as an argument.
 5. It writes `plugins/consequential/skills/<name>/SKILL.md`.
 6. It makes `get-started` from `src/shared/onboarding.md` and the catalog titles.
+7. It rewrites the skills table in the root `README.md` (between the `skills:start` and `skills:end` markers) from the catalog. Do not edit that table by hand.
 
 **Why the shared text is copied, not linked:** a claude.ai skill ZIP holds only its own folder. Claude Code rejects `../` paths. OpenAI requires each skill to find its own files. So every built skill must be complete on its own.
 
@@ -112,7 +115,9 @@ Edit `catalog.yaml`, then run `npm run build`.
 | Stale build | The committed skills, plugin README or plugin LICENSE differ from a fresh build |
 | Connector | `mcp.json` is missing, or a `.mcp.json` also exists |
 | Directory words | Plugin text (skills, README, manifests) has words the Anthropic directory refuses: install, download, settings, credentials, hooks, agents, package managers, shell commands, `$VARS`, `--options`, `/mcp`, `.mcp.json`, `CLAUDE.md`, hook names, character codes, or links with spaces. Web addresses are ignored |
-| Store files | README under 40 words, a `.DS_Store` file, or a missing or too-small icon, another image or font, or text that names one |
+| Structure | A skill source does not have exactly the sections Inputs, Method, Output, Rules in that order, the three shared includes, the Lever and Cadence line, or the "follow the user" line at the end |
+| Web addresses | Plugin skill text has a web address or a leftover `<!--` marker |
+| Store files | README under 40 words, a `.DS_Store` file, or an icon that is missing, not square, smaller than 512×512 or not opaque, another image or font, or text that names one |
 | Anthropic validator | `claude plugin validate --strict` fails on the plugin or the marketplace |
 
 ## Test locally
@@ -166,6 +171,8 @@ Upload `dist/zips/<name>.zip` in Settings → Capabilities → Skills.
 - Make each change on a feature branch, and merge it into `main` by pull request. CI must pass.
 - The `main-protection` ruleset enforces this: no direct push, no force-push, no deletion. Each pull request needs green `validate` and `codex` checks and resolved review threads. No approval is needed: anyone with write access (the internal team) can merge their own pull request. `.github/CODEOWNERS` asks `@consequential-io/admins` for a review, but the review is optional. Admins can bypass only through a pull request.
 - Only org members have access: the `admins` team (admin) and the `developers` team (write). Forking is off.
+- Raise `version` in `catalog.yaml` for every release. Clients cache plugins by version, so users do not get a change with the same version.
+- Once the plugin is live, keep `.claude-plugin/icon.png` as it is. The directory treats a changed, added or removed image in an update as a change that needs an appeal.
 - After a merge, the Anthropic directory scans `main` again. OpenAI needs a new ZIP upload of the plugin with the same version.
 - Do not submit to a store without the owner's approval.
 

@@ -15,11 +15,11 @@ description: Benchmark a brand's Google search position against competitors from
 
 ## Inputs
 - Google auction insights export, 30 days and prior 30 (impression share, overlap rate, position above rate, top of page rate, outranking share) by campaign.
-- Google campaign export (CPC, CTR, conversion rate); connector the campaign report at level `campaigns` filtered to Google, `model: last_click`, for settled conversion rate.
+- Google campaign export (CPC, CTR, conversion rate).
+- Connector: the campaign report at level `campaigns` filtered to Google, `model: last_click`, for settled conversion rate.
 - Industry benchmarks only from a named, dated source the user supplies or that is fetched and cited.
 
-## Keyword-level settled orders (available now)
-If Google ads carry `utm_term={keyword}`, a metric query on settled orders and revenue broken down by the order UTM term gives settled orders per keyword. Use it in place of platform conversions wherever the steps below say "settled orders", and say how much revenue has no term (tracking gap → `tracking-check`). Search terms, Quality Score, impression share, GAQL and Keyword Planner are not in the connector yet: use the Google Ads export.
+<!-- include: shared/keyword-orders.md -->
 
 ## Method
 1. Competitor table: who overlaps most, who outranks the brand, and how that moved vs prior 30 days. Flag new entrants and share shifts > 10 points.

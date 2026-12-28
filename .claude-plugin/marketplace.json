@@ -11,12 +11,13 @@
     {
       "name": "consequential",
       "source": "./plugins/consequential",
-      "version": "0.0.1",
+      "version": "0.0.2",
       "category": "productivity",
       "keywords": [
         "ecommerce",
         "shopify",
         "google-ads",
+        "meta-ads",
         "paid-media",
         "ad-spend",
         "attribution",
@@ -24,7 +25,12 @@
         "roas",
         "marketing-analytics",
         "performance-marketing",
+        "budget-allocation",
+        "forecasting",
+        "incrementality",
         "negative-keywords",
+        "quality-score",
+        "creative-testing",
         "weekly-report"
       ]
     }

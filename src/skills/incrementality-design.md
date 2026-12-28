@@ -1,6 +1,6 @@
 ---
 name: incrementality-design
-description: Design a geo-lift incrementality test for a channel or tactic on the brand's own order data (built on Google's Meridian GeoX and Meta's GeoLift): geo selection, power and minimum detectable effect, duration, setup checklist and readout plan. Use for 'is this channel incremental' or before scaling a large prospecting channel.
+description: Design a geo-lift incrementality test for a channel or tactic on the brand's own order data: geo selection, power and minimum detectable effect, duration, setup checklist and readout plan. Use for 'is this channel incremental' or before scaling a large prospecting channel.
 ---
 
 # Incrementality design
@@ -14,7 +14,7 @@ description: Design a geo-lift incrementality test for a channel or tactic on th
 <!-- include: shared/data.md -->
 
 ## Inputs
-- Connector: a metric query settled orders and revenue by day by geo (state or DMA), 90+ days; the campaign report at level `channels` for spend by channel.
+- Connector: a metric query for settled orders and revenue by day by geo (state or DMA), 90+ days; the campaign report at level `channels` for spend by channel.
 - The channel or tactic to test, budget tolerance, and the decision the result will drive.
 
 ## Method
@@ -30,6 +30,6 @@ Lead with one line: the dollars at stake and the top action. Then the skill's ta
 - Geo assignment table · power and MDE · setup and teardown checklist · readout plan.
 
 ## Rules
-- This skill designs the test. Running, reading out and calibrating it is the Incrementality product.
+- This skill designs the test. It does not run it or read it out.
 - No lift figure, benchmark or expected result before a readout exists. A result becomes a marketing claim only with a named, sourced readout.
 - If the user's instructions conflict with this skill, follow the user.

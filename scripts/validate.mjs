@@ -26,7 +26,9 @@ const sha256 = (word) => createHash('sha256').update(word).digest('hex')
 
 const BANNED = [
   'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'Plan:', 'Product:',
-  'user_question', 'validate_response', 'include:', '{{', '../',
+  'user_question', 'validate_response', 'include:', '{{', '../', '<!--',
+  // Once the plugin is live, web addresses in skill text can stop an update (they stay in the claude.ai ZIPs).
+  'http://', 'https://', 'www.', '.io/', '.com/',
   'list_metrics', 'query_metrics', 'query_acquisition', 'get_entity_timeseries',
 ]
 
@@ -52,6 +54,16 @@ for (const name of built) {
   if (/(?<!\\)\$/.test(text)) fail(`${where}: unescaped $`)
   for (const word of new Set(text.toLowerCase().match(/[a-z]+/g)))
     if (CODENAME_HASHES.has(sha256(word))) fail(`${where}: contains an internal codename ("${word}")`)
+  // 3b. One structure for every skill: the shared includes, then exactly these sections in this order.
+  if (name !== 'get-started') {
+    const source = readFileSync(join(ROOT, 'src', 'skills', `${name}.md`), 'utf8')
+    const sections = [...source.matchAll(/^## (.+)$/gm)].map((m) => m[1])
+    if (sections.join() !== 'Inputs,Method,Output,Rules') fail(`src/skills/${name}.md: sections are [${sections}], expected [Inputs, Method, Output, Rules]`)
+    for (const include of ['onboarding', 'method', 'data'])
+      if (!source.includes(`<!-- include: shared/${include}.md -->`)) fail(`src/skills/${name}.md: missing the shared/${include}.md include`)
+    if (!/^\*\*Lever:\*\* .+ \*\*Cadence:\*\* .+$/m.test(source)) fail(`src/skills/${name}.md: missing the **Lever:** … **Cadence:** … line`)
+    if (!source.trimEnd().endsWith("If the user's instructions conflict with this skill, follow the user.")) fail(`src/skills/${name}.md: Rules must end with the "follow the user" line`)
+  }
   // 4. No unreleased skill names (single words only when written as `code`).
   for (const other of unreleased) {
     const pattern = other.includes('-') ? new RegExp(`\\b${other}\\b`) : new RegExp(`\`${other}\``)
@@ -133,16 +145,19 @@ const junk = execFileSync('find', [plugin, '-name', '.DS_Store'], { encoding: 'u
 if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
 // The Anthropic directory accepts no image or font in a new plugin except the icon, and only the Claude
 // manifest's `icon` field may name it. An update must keep the live images exactly, so do not add any.
-const icon = join(plugin, 'assets', 'icon.png')
-if (!existsSync(icon)) fail('assets/icon.png is missing')
+// The icon sits next to plugin.json, where Anthropic's own plugins keep it: square and opaque.
+const ICON = './.claude-plugin/icon.png'
+const icon = join(plugin, ICON)
+if (!existsSync(icon)) fail(`${ICON} is missing`)
 else {
   const png = readFileSync(icon)
-  const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)]
-  if (width < 48 || height < 48) fail(`assets/icon.png is ${width}x${height} (min 48x48)`)
+  const [width, height, colourType] = [png.readUInt32BE(16), png.readUInt32BE(20), png[25]]
+  if (width !== height || width < 512) fail(`${ICON} is ${width}x${height} (square, min 512x512)`)
+  if (colourType !== 2) fail(`${ICON} must be opaque RGB (PNG colour type 2), not type ${colourType}`)
 }
 const media = readdirSync(plugin, { recursive: true }).map((f) => join(plugin, f))
   .filter((f) => /\.(png|jpe?g|gif|svg|webp|ico|bmp|avif|woff2?|ttf|otf|eot)$/i.test(f) && f !== icon)
-if (media.length) fail(`images or fonts other than assets/icon.png:\n${media.join('\n')}`)
+if (media.length) fail(`images or fonts other than ${ICON}:\n${media.join('\n')}`)
 let mediaRefs = ''
 try {
   mediaRefs = execFileSync('grep', ['-rnIE', '--exclude=plugin.json', '\\.(png|jpe?g|gif|svg|webp|ico|bmp|avif|woff2?|ttf|otf|eot)\\b', plugin], { encoding: 'utf8' }).trim()
@@ -150,7 +165,7 @@ try {
 if (mediaRefs) fail(`text names an image or font (only the Claude manifest's icon field may):\n${mediaRefs}`)
 for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, `${PLUGIN}/plugin.json`]) {
   const refs = readFileSync(join(ROOT, path), 'utf8').match(/"[^"]*\.(png|jpe?g|gif|svg|webp|ico|bmp|avif|woff2?|ttf|otf|eot)"/gi) ?? []
-  const allowed = path.includes('.claude-plugin') && refs.length === 1 && json(path).icon === './assets/icon.png'
+  const allowed = path.includes('.claude-plugin') && refs.length === 1 && json(path).icon === ICON
   if (refs.length && !allowed) fail(`${path} names an image: ${refs.join(', ')}`)
 }
 

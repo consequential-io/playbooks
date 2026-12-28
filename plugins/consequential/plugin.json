@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "consequential",
-  "version": "0.0.1",
-  "description": "Ecommerce ad-spend skills judged on settled orders and profit: tracking check, Google vs. settled revenue, weekly digest, exec summary and negative keywords. Uses the Consequential connector.",
+  "version": "0.0.2",
+  "description": "18 ecommerce ad-spend skills judged on settled orders and profit, not platform reports: tracking and anomaly checks, weekly and monthly reports, forecasts, wasted spend and budget moves, Google search (negatives, Quality Score, impression share, bids) and creative and landing page tests. Uses the Consequential connector.",
   "author": {
     "name": "Consequential",
     "url": "https://consequential.io"
@@ -13,6 +13,7 @@
     "ecommerce",
     "shopify",
     "google-ads",
+    "meta-ads",
     "paid-media",
     "ad-spend",
     "attribution",
@@ -20,7 +21,12 @@
     "roas",
     "marketing-analytics",
     "performance-marketing",
+    "budget-allocation",
+    "forecasting",
+    "incrementality",
     "negative-keywords",
+    "quality-score",
+    "creative-testing",
     "weekly-report"
   ],
   "extensions": {
@@ -28,7 +34,7 @@
       "interface": {
         "displayName": "Consequential",
         "shortDescription": "Ad spend on settled orders",
-        "longDescription": "Consequential joins a brand's store orders with its ad spend and grades campaigns on settled orders and profit. These skills check tracking, compare what Google reports with what made money, write the weekly digest and the monthly exec summary, and mine negative keywords.",
+        "longDescription": "Consequential joins a brand's store orders with its ad spend and grades campaigns on settled orders and profit. Its 18 skills check tracking and flag anomalies, write the weekly digest, the monthly exec summary and forecasts, find wasted spend and model budget moves, tune Google search (negatives, Quality Score, impression share, bids) and design creative and landing page tests.",
         "developerName": "Consequential",
         "category": "Productivity",
         "websiteURL": "https://consequential.io",
