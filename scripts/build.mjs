@@ -14,10 +14,17 @@ export const readCatalog = () => parse(readFileSync(join(ROOT, 'catalog.yaml'), 
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8')
 
-/** Expands include markers, fills {{skill}} and escapes `$` so no assistant reads it as an argument. */
-export function renderSkill(source, name) {
+/**
+ * Expands include markers, fills {{skill}} and escapes `$` so no assistant reads it as an argument.
+ * A line ending in `<!-- plugin -->` or `<!-- zip -->` goes only into that target. The plugin copy has no
+ * web addresses in skill text: once the plugin is live, the Anthropic directory can stop an update over them.
+ */
+export function renderSkill(source, name, target = 'plugin') {
   const expanded = source.replace(INCLUDE, (_, path) => read(join('src', path)).trimEnd())
-  return expanded.replaceAll('{{skill}}', name).replace(/(?<!\\)\$/g, '\\$')
+  return expanded
+    .replace(/^.* <!-- (plugin|zip) -->\n/gm, (line, only) => (only === target ? line.replace(` <!-- ${only} -->`, '') : ''))
+    .replaceAll('{{skill}}', name)
+    .replace(/(?<!\\)\$/g, '\\$')
 }
 
 function getStarted(catalog) {
@@ -43,17 +50,17 @@ function getStarted(catalog) {
 }
 
 /** Writes the built skills (and README) for every catalog entry into `out`/skills. */
-export function buildSkills(out, catalog = readCatalog()) {
+export function buildSkills(out, catalog = readCatalog(), target = 'plugin') {
   rmSync(join(out, 'skills'), { recursive: true, force: true })
   const write = (name, text) => {
     mkdirSync(join(out, 'skills', name), { recursive: true })
-    writeFileSync(join(out, 'skills', name, 'SKILL.md'), renderSkill(text, name))
+    writeFileSync(join(out, 'skills', name, 'SKILL.md'), renderSkill(text, name, target))
   }
   for (const { name } of catalog.skills) write(name, read(`src/skills/${name}.md`))
   write('get-started', getStarted(catalog))
   // The Anthropic directory refuses install steps and shell commands in plugin text, so the plugin's
   // README is the repo README without its Install section.
-  writeFileSync(join(out, 'README.md'), read('README.md').replace(/## Install\n[\s\S]*?(?=\n## )/, '').replace(/\n{3,}/g, '\n\n'))
+  writeFileSync(join(out, 'README.md'), read('README.md').replace(/## Install\n[\s\S]*?(?=\n## )/, '').replace(/^<!-- skills:(start|end) -->\n/gm, '').replace(/\n{3,}/g, '\n\n'))
   cpSync(join(ROOT, 'LICENSE'), join(out, 'LICENSE'))
 }
 
@@ -65,8 +72,21 @@ function syncJson(path, fields, entry) {
   writeFileSync(file, `${JSON.stringify(json, undefined, 2)}\n`)
 }
 
+/** Rewrites the skills table in the root README from the catalog, so the two cannot drift. */
+function syncReadme(catalog) {
+  const rows = [...catalog.skills, { name: 'get-started', line: 'Sets up the connector and your Consequential account.' }]
+    .map((skill) => `| \`${skill.name}\` | ${skill.line} |`)
+  const table = ['| Skill | What it does |', '|---|---|', ...rows].join('\n')
+  const path = join(ROOT, 'README.md')
+  const readme = readFileSync(path, 'utf8')
+  const next = readme.replace(/<!-- skills:start -->\n[\s\S]*?<!-- skills:end -->/, `<!-- skills:start -->\n${table}\n<!-- skills:end -->`)
+  if (next === readme && !readme.includes('<!-- skills:start -->')) throw new Error('README.md has no skills:start/skills:end markers')
+  writeFileSync(path, next)
+}
+
 function main() {
   const catalog = readCatalog()
+  syncReadme(catalog)
   const plugin = join(ROOT, PLUGIN)
   buildSkills(plugin, catalog)
   const manifest = { version: catalog.version, description: catalog.description, keywords: catalog.keywords, license: catalog.license }
@@ -77,10 +97,13 @@ function main() {
   const dist = join(ROOT, 'dist')
   rmSync(dist, { recursive: true, force: true })
   mkdirSync(join(dist, 'zips'), { recursive: true })
+  // claude.ai uploads have no plugin, so their copy carries the connector address and sign-up link.
+  buildSkills(join(dist, 'zip-src'), catalog, 'zip')
   for (const name of [...catalog.skills.map((skill) => skill.name), 'get-started']) {
     // ZIP root is the skill folder itself (claude.ai upload format).
-    execFileSync('zip', ['-qr', join(dist, 'zips', `${name}.zip`), name], { cwd: join(plugin, 'skills') })
+    execFileSync('zip', ['-qr', join(dist, 'zips', `${name}.zip`), name], { cwd: join(dist, 'zip-src', 'skills') })
   }
+  rmSync(join(dist, 'zip-src'), { recursive: true, force: true })
   writeFileSync(
     join(dist, 'catalog.json'),
     `${JSON.stringify({ version: catalog.version, skills: catalog.skills }, undefined, 2)}\n`

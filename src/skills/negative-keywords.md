@@ -1,6 +1,6 @@
 ---
 name: negative-keywords
-description: Proactively mine negative keywords for a new or refreshed Google search campaign from the business description, keyword list and existing negatives, by category, import-ready for Google Ads Editor. Use per new campaign and bi-weekly. For negatives found in live search terms, start from the search terms report instead.
+description: Proactively mine negative keywords for a new or refreshed Google search campaign from the business description, keyword list and existing negatives, by category, import-ready for Google Ads Editor. Use per new campaign and bi-weekly. For negatives found in live search terms use search-term-leakage.
 ---
 
 # Negative keywords
@@ -18,8 +18,7 @@ description: Proactively mine negative keywords for a new or refreshed Google se
 - Target keywords with match types; existing negatives.
 - Optional: search terms export, to validate against real queries.
 
-## Keyword-level settled orders (available now)
-If Google ads carry `utm_term={keyword}`, a metric query on settled orders and revenue broken down by the order UTM term gives settled orders per keyword. Use it in place of platform conversions wherever the steps below say "settled orders", and say how much revenue has no term (tracking gap → `tracking-check`). Search terms, Quality Score, impression share, GAQL and Keyword Planner are not in the connector yet: use the Google Ads export.
+<!-- include: shared/keyword-orders.md -->
 
 ## Method
 1. **Generate by category:** intent (free, cheap, DIY, jobs, repair, used), product mismatch (adjacent products the brand doesn't sell), audience mismatch (wholesale, B2B, kids if adult-only), competitor names (only if the brand won't conquest), geography (markets not served), informational (what is, meaning, reviews if not wanted).

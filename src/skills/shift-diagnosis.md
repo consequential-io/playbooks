@@ -18,7 +18,8 @@ description: Diagnose why CPA, nCAC, POAS or ROAS moved for a known spike window
 - Connector: entity history for affected campaigns (60 days daily); the campaign report with the previous period at campaign and page level; a metric query for store orders, AOV and conversion rate by day.
 - Change log if available (budget, bid, creative, site releases, promos).
 
-## Causes to test, in order
+## Method
+Test these causes in order. For each, show the numbers and the lever.
 1. **Tracking break:** settled orders vs platform conversions diverged; one channel or store went dark. (tracking repair)
 2. **Site or page change:** conversion rate fell across channels at once; a page's orders fell while sessions held; checkout errors. (pages)
 3. **Stock:** hero SKU out of stock or low cover while spend still points at it. (budget and pacing)

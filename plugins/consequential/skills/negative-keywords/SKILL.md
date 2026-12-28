@@ -1,6 +1,6 @@
 ---
 name: negative-keywords
-description: Proactively mine negative keywords for a new or refreshed Google search campaign from the business description, keyword list and existing negatives, by category, import-ready for Google Ads Editor. Use per new campaign and bi-weekly. For negatives found in live search terms, start from the search terms report instead.
+description: Proactively mine negative keywords for a new or refreshed Google search campaign from the business description, keyword list and existing negatives, by category, import-ready for Google Ads Editor. Use per new campaign and bi-weekly. For negatives found in live search terms use search-term-leakage.
 ---
 
 # Negative keywords
@@ -12,12 +12,8 @@ description: Proactively mine negative keywords for a new or refreshed Google se
 Do these steps in order, before the first query.
 
 1. **Check the connector.** Call `get_tenant_context`. If it returns a workspace, use that workspace and continue with this skill.
-2. **No connector?** Tell the user how to connect, then stop until it is connected:
-   - **With the Consequential plugin:** the connector is already added. Sign in when the assistant asks.
-   - **Without the plugin:** add a custom connector in the assistant's connector list, with the address https://mcp.consequential.io/mcp, then sign in.
-3. **No Consequential account?** Give this link: https://app.consequential.io/signup?skill=negative-keywords
-   - Sign-up methods: Google, an email magic link, or company SSO.
-   - Before sign-up, the page answers questions about Consequential.
+2. **No connector?** The Consequential connector comes with this plugin. Ask the user to sign in to it when the assistant asks, then stop until it is connected.
+3. **No Consequential account?** Signing in to the connector creates one, with Google, an email sign-in link, or company SSO.
    - After sign-in, Consequential guides the user through connecting Shopify and the ad accounts.
 4. **Cannot connect now?** Offer export mode (mode 3 under "Data") if this skill can run on exports. Otherwise say what the skill needs and stop.
 
@@ -56,8 +52,8 @@ Never mix modes in one table. Upgrading a mode is the next action, not a footnot
 - Target keywords with match types; existing negatives.
 - Optional: search terms export, to validate against real queries.
 
-## Keyword-level settled orders (available now)
-If Google ads carry `utm_term={keyword}`, a metric query on settled orders and revenue broken down by the order UTM term gives settled orders per keyword. Use it in place of platform conversions wherever the steps below say "settled orders", and say how much revenue has no term (tracking gap → `tracking-check`). Search terms, Quality Score, impression share, GAQL and Keyword Planner are not in the connector yet: use the Google Ads export.
+## Keyword-level settled orders
+If Google ads carry `utm_term={keyword}`, a metric query on settled orders and revenue broken down by the order UTM term gives settled orders per keyword. Use it in place of platform conversions wherever the steps below say "settled orders", and say how much revenue has no term (tracking gap → `tracking-check`). Search terms, Quality Score, impression share and keyword research come from the Google Ads export, not the connector.
 
 ## Method
 1. **Generate by category:** intent (free, cheap, DIY, jobs, repair, used), product mismatch (adjacent products the brand doesn't sell), audience mismatch (wholesale, B2B, kids if adult-only), competitor names (only if the brand won't conquest), geography (markets not served), informational (what is, meaning, reviews if not wanted).

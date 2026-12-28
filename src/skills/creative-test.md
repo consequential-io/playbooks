@@ -5,7 +5,7 @@ description: Design an ad creative test grounded in which ads earned settled ord
 
 # Creative test
 
-**Lever:** creative (Creative reports; it never changes an ad). **Cadence:** Per refresh.
+**Lever:** creative. **Cadence:** Per refresh.
 
 <!-- include: shared/onboarding.md -->
 
@@ -30,5 +30,6 @@ Lead with one line: the dollars at stake and the top action. Then the skill's ta
 - Winner-pattern evidence table · copy with character counts · test plan · action list in the proposal format.
 
 ## Rules
+- Never change an ad. Output copy and a test plan for the user to launch.
 - No claims the brand can't back: no absolutes, invented stats or reviews. A weak destination page → `page-match`.
 - If the user's instructions conflict with this skill, follow the user.
