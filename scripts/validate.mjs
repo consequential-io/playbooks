@@ -145,15 +145,15 @@ const junk = execFileSync('find', [plugin, '-name', '.DS_Store'], { encoding: 'u
 if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
 // The Anthropic directory accepts no image or font in a new plugin except the icon, and only the Claude
 // manifest's `icon` field may name it. An update must keep the live images exactly, so do not add any.
-// The icon sits next to plugin.json, where Anthropic's own plugins keep it: square and opaque.
-const ICON = './.claude-plugin/icon.png'
+// The icon must stay byte-for-byte as in the live version: the directory refuses an update that changes an image.
+const ICON = './assets/icon.png'
+const LIVE_ICON_SHA256 = '61e978073ec08d1e78166eb8184e890604e8e5fc61a338962fc16bc5457063f6'
 const icon = join(plugin, ICON)
 if (!existsSync(icon)) fail(`${ICON} is missing`)
 else {
   const png = readFileSync(icon)
-  const [width, height, colourType] = [png.readUInt32BE(16), png.readUInt32BE(20), png[25]]
-  if (width !== height || width < 512) fail(`${ICON} is ${width}x${height} (square, min 512x512)`)
-  if (colourType !== 2) fail(`${ICON} must be opaque RGB (PNG colour type 2), not type ${colourType}`)
+  if (createHash('sha256').update(png).digest('hex') !== LIVE_ICON_SHA256)
+    fail(`${ICON} differs from the live version: the directory refuses an image change in an update without an appeal`)
 }
 const media = readdirSync(plugin, { recursive: true }).map((f) => join(plugin, f))
   .filter((f) => /\.(png|jpe?g|gif|svg|webp|ico|bmp|avif|woff2?|ttf|otf|eot)$/i.test(f) && f !== icon)
