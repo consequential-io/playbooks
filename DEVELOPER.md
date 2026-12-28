@@ -22,7 +22,7 @@ How to change, build, test and release the Consequential skills. Customers read 
 | `plugins/consequential/.claude-plugin/plugin.json` | Claude manifest. Points to `./mcp.json` | Yes, except the fields the build writes |
 | `plugins/consequential/plugin.json` | OpenAI manifest (Agent Plugins 1.0.0, `extensions.com.openai`) | Yes, except the fields the build writes |
 | `plugins/consequential/mcp.json` | The one connector file, used by Claude and OpenAI | Yes |
-| `plugins/consequential/.claude-plugin/icon.png` | The listing icon: 512×512, opaque, the Consequential mark centred on the brand dark. It sits next to `plugin.json`, as in Anthropic's own plugins. It is the only image the directory accepts. Changing it in an update needs an appeal | Yes |
+| `plugins/consequential/assets/icon.png` | The listing icon, the only image the directory accepts. Keep it byte-for-byte as in the live version: validate checks its hash. Changing it in an update needs an appeal | Only with an appeal |
 | `plugins/consequential/skills/` | **Built output.** Committed, because the stores read it | **No: the build writes it** |
 | `plugins/consequential/README.md`, `LICENSE` | The root `README.md` without its Install section, and the root `LICENSE` | **No: the build writes them** |
 | `LICENSE` | MIT licence | Only with owner approval |
@@ -117,7 +117,7 @@ Edit `catalog.yaml`, then run `npm run build`.
 | Directory words | Plugin text (skills, README, manifests) has words the Anthropic directory refuses: install, download, settings, credentials, hooks, agents, package managers, shell commands, `$VARS`, `--options`, `/mcp`, `.mcp.json`, `CLAUDE.md`, hook names, character codes, or links with spaces. Web addresses are ignored |
 | Structure | A skill source does not have exactly the sections Inputs, Method, Output, Rules in that order, the three shared includes, the Lever and Cadence line, or the "follow the user" line at the end |
 | Web addresses | Plugin skill text has a web address or a leftover `<!--` marker |
-| Store files | README under 40 words, a `.DS_Store` file, or an icon that is missing, not square, smaller than 512×512 or not opaque, another image or font, or text that names one |
+| Store files | README under 40 words, a `.DS_Store` file, or an icon that is missing or differs from the live version, another image or font, or text that names one |
 | Anthropic validator | `claude plugin validate --strict` fails on the plugin or the marketplace |
 
 ## Test locally
@@ -172,7 +172,7 @@ Upload `dist/zips/<name>.zip` in Settings → Capabilities → Skills.
 - The `main-protection` ruleset enforces this: no direct push, no force-push, no deletion. Each pull request needs green `validate` and `codex` checks and resolved review threads. No approval is needed: anyone with write access (the internal team) can merge their own pull request. `.github/CODEOWNERS` asks `@consequential-io/admins` for a review, but the review is optional. Admins can bypass only through a pull request.
 - Only org members have access: the `admins` team (admin) and the `developers` team (write). Forking is off.
 - Raise `version` in `catalog.yaml` for every release. Clients cache plugins by version, so users do not get a change with the same version.
-- Once the plugin is live, keep `.claude-plugin/icon.png` as it is. The directory treats a changed, added or removed image in an update as a change that needs an appeal.
+- Once the plugin is live, keep `assets/icon.png` as it is. The directory treats a changed, added or removed image in an update as a change that needs an appeal.
 - After a merge, the Anthropic directory scans `main` again. OpenAI needs a new ZIP upload of the plugin with the same version.
 - Do not submit to a store without the owner's approval.
 
