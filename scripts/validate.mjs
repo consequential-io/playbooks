@@ -104,7 +104,11 @@ for (const [folder, dir] of [[PLUGIN, plugin], [CODEX, codex]]) {
 // 7. Store files.
 const readme = readFileSync(join(plugin, 'README.md'), 'utf8')
 if (readme.split(/\s+/).filter(Boolean).length < 40) fail('README.md has fewer than 40 words')
+// The directory refuses an update whose MCP servers differ from the live version, so mcp.json stays byte-for-byte as live.
+const LIVE_MCP_SHA256 = 'e25d647de8a63eb17c486f06f1121b65423674c8bcd21e60e108c297db21f1bf'
 if (!existsSync(join(plugin, 'mcp.json'))) fail(`${PLUGIN}/mcp.json is missing`)
+else if (createHash('sha256').update(readFileSync(join(plugin, 'mcp.json'))).digest('hex') !== LIVE_MCP_SHA256)
+  fail(`${PLUGIN}/mcp.json differs from the live version: the directory refuses a change to the MCP servers`)
 for (const dir of [plugin, codex])
   if (existsSync(join(dir, '.mcp.json'))) fail(`${dir}/.mcp.json must not exist: it would load as a second connector`)
 if (!existsSync(join(codex, 'mcp.json')) || readFileSync(join(codex, 'mcp.json'), 'utf8') !== readFileSync(join(plugin, 'mcp.json'), 'utf8'))
