@@ -104,11 +104,12 @@ for (const [folder, dir] of [[PLUGIN, plugin], [CODEX, codex]]) {
 // 7. Store files.
 const readme = readFileSync(join(plugin, 'README.md'), 'utf8')
 if (readme.split(/\s+/).filter(Boolean).length < 40) fail('README.md has fewer than 40 words')
-// The directory refuses an update whose MCP servers differ from the live version, so mcp.json stays byte-for-byte as live.
-const LIVE_MCP_SHA256 = 'e25d647de8a63eb17c486f06f1121b65423674c8bcd21e60e108c297db21f1bf'
+// The directory refuses an update whose MCP servers differ from the live version, so the servers stay exactly as live.
+// The file holds nothing else: no `$schema`, so the connector URL is its only web address.
+const LIVE_MCP = { mcpServers: { consequential: { type: 'http', url: 'https://mcp.consequential.io/mcp' } } }
 if (!existsSync(join(plugin, 'mcp.json'))) fail(`${PLUGIN}/mcp.json is missing`)
-else if (createHash('sha256').update(readFileSync(join(plugin, 'mcp.json'))).digest('hex') !== LIVE_MCP_SHA256)
-  fail(`${PLUGIN}/mcp.json differs from the live version: the directory refuses a change to the MCP servers`)
+else if (JSON.stringify(JSON.parse(readFileSync(join(plugin, 'mcp.json'), 'utf8'))) !== JSON.stringify(LIVE_MCP))
+  fail(`${PLUGIN}/mcp.json must be exactly ${JSON.stringify(LIVE_MCP)}: the directory refuses a change to the MCP servers`)
 for (const dir of [plugin, codex])
   if (existsSync(join(dir, '.mcp.json'))) fail(`${dir}/.mcp.json must not exist: it would load as a second connector`)
 if (!existsSync(join(codex, 'mcp.json')) || readFileSync(join(codex, 'mcp.json'), 'utf8') !== readFileSync(join(plugin, 'mcp.json'), 'utf8'))
@@ -173,7 +174,7 @@ if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
 // The Anthropic directory accepts no image or font in a new plugin except the icon, and only the Claude
 // manifest's `icon` field may name it. An update must keep the live images exactly, so do not add any.
 // The icon must stay byte-for-byte as in the live version: the directory refuses an update that changes an image.
-const ICON = './.claude-plugin/icon.png'
+const ICON = './assets/icon.png'
 const LIVE_ICON_SHA256 = '61e978073ec08d1e78166eb8184e890604e8e5fc61a338962fc16bc5457063f6'
 const icon = join(plugin, ICON)
 if (!existsSync(icon)) fail(`${ICON} is missing`)
