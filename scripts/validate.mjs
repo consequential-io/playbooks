@@ -126,6 +126,12 @@ for (const [name, s] of Object.entries(mcp.mcpServers ?? {})) {
   if (!['http', 'sse'].includes(s.type)) fail(`mcp.json server ${name}: type must be http or sse, not ${s.type}`)
   if (!String(s.url).startsWith('https://')) fail(`mcp.json server ${name}: url must be https`)
 }
+// The directory refuses an update whose name, displayName or author differ from the live version.
+const LIVE_IDENTITY = { name: 'consequential', displayName: 'Consequential', author: { name: 'Consequential', url: 'https://consequential.io' } }
+const claudeManifest = json(`${PLUGIN}/.claude-plugin/plugin.json`)
+for (const key of Object.keys(LIVE_IDENTITY))
+  if (JSON.stringify(claudeManifest[key]) !== JSON.stringify(LIVE_IDENTITY[key]))
+    fail(`Claude manifest ${key} must stay ${JSON.stringify(LIVE_IDENTITY[key])}, as in the live version: the directory refuses a change`)
 if (json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers !== './mcp.json')
   fail('Claude manifest mcpServers must be "./mcp.json"')
 // The Anthropic directory does not accept an update automatically while the plugin has a web address. The
@@ -133,9 +139,9 @@ if (json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers !== './mcp.json')
 // manifest for a plugin with a remote MCP server (PRIVACY_URL_MISSING). No other web address is allowed.
 for (const file of readdirSync(plugin, { recursive: true }).filter((f) => /\.(md|json|txt|ya?ml)$|LICENSE$/i.test(f) && f !== 'mcp.json')) {
   let text = readFileSync(join(plugin, file), 'utf8')
-  if (file === join('.claude-plugin', 'plugin.json')) text = text.replace(/"privacyPolicyUrl": "https:\/\/[^"]+"/, '')
+  if (file === join('.claude-plugin', 'plugin.json')) text = text.replace(/"(privacyPolicyUrl|url)": "https:\/\/[^"]+"/g, '')
   const hit = text.match(/https?:\/\/\S+|www\.\S+/)
-  if (hit) fail(`${PLUGIN}/${file}: has a web address (${hit[0]}): only mcp.json and privacyPolicyUrl may have one`)
+  if (hit) fail(`${PLUGIN}/${file}: has a web address (${hit[0]}): only mcp.json, privacyPolicyUrl and author.url may have one`)
 }
 // The Anthropic directory refuses plugin text that matches these (by word, so harmless text can trip it):
 // install steps, shell commands, package managers, variables, settings or credential file names, hook names,

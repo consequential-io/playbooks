@@ -1,10 +1,11 @@
 {
   "name": "consequential",
   "displayName": "Consequential",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "18 ecommerce ad-spend skills judged on settled orders and profit, not platform reports: tracking and anomaly checks, weekly and monthly reports, forecasts, wasted spend and budget moves, Google search (negatives, Quality Score, impression share, bids) and creative and landing page tests. Uses the Consequential connector.",
   "author": {
-    "name": "Consequential"
+    "name": "Consequential",
+    "url": "https://consequential.io"
   },
   "icon": "./assets/icon.png",
   "privacyPolicyUrl": "https://consequential.io/privacy",
