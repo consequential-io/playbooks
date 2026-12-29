@@ -50,6 +50,6 @@ jobs:
           actual=$(find "$installed/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
           echo "skills: expected $expected (catalog + get-started), installed $actual"
           test "$actual" -eq "$expected"
-          test -f "$installed/plugin.json"
-          test -f "$installed/.claude-plugin/plugin.json"
+          test -f "$installed/.codex-plugin/plugin.json"
           test -f "$installed/mcp.json"
+          codex mcp list | grep 'https://mcp.consequential.io/mcp'

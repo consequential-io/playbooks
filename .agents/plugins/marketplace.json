@@ -8,7 +8,7 @@
       "name": "consequential",
       "source": {
         "source": "local",
-        "path": "./plugins/consequential"
+        "path": "./plugins/consequential-codex"
       },
       "policy": {
         "installation": "AVAILABLE",

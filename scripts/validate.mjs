@@ -5,11 +5,13 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { buildSkills, PLUGIN, readCatalog, ROOT } from './build.mjs'
+import { buildSkills, CODEX, PLUGIN, readCatalog, ROOT } from './build.mjs'
 
 const errors = []
 const fail = (message) => errors.push(message)
 const plugin = join(ROOT, PLUGIN)
+const codex = join(ROOT, CODEX)
+const CODEX_MANIFEST = `${CODEX}/.codex-plugin/plugin.json`
 const catalog = readCatalog()
 const released = [...catalog.skills.map((skill) => skill.name), 'get-started']
 const unreleased = readdirSync(join(ROOT, 'src/skills'))
@@ -76,11 +78,11 @@ const json = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'))
 const versions = {
   'catalog.yaml': catalog.version,
   [`${PLUGIN}/.claude-plugin/plugin.json`]: json(`${PLUGIN}/.claude-plugin/plugin.json`).version,
-  [`${PLUGIN}/plugin.json`]: json(`${PLUGIN}/plugin.json`).version,
+  [CODEX_MANIFEST]: json(CODEX_MANIFEST).version,
   '.claude-plugin/marketplace.json': json('.claude-plugin/marketplace.json').plugins[0].version,
 }
 if (new Set(Object.values(versions)).size !== 1) fail(`versions differ: ${JSON.stringify(versions)}`)
-for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, `${PLUGIN}/plugin.json`]) {
+for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, CODEX_MANIFEST]) {
   const manifest = json(path)
   if (manifest.description !== catalog.description) fail(`${path}: description differs from catalog.yaml: run npm run build`)
   if (JSON.stringify(manifest.keywords) !== JSON.stringify(catalog.keywords)) fail(`${path}: keywords differ from catalog.yaml: run npm run build`)
@@ -90,20 +92,26 @@ for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, `${PLUGIN}/plugin.js
 // 6. Built output matches a fresh build (catches hand edits and stale output).
 const fresh = mkdtempSync(join(tmpdir(), 'playbooks-'))
 buildSkills(fresh, catalog)
-for (const name of released) {
-  const path = join('skills', name, 'SKILL.md')
-  if (!existsSync(join(plugin, path)) || readFileSync(join(plugin, path), 'utf8') !== readFileSync(join(fresh, path), 'utf8'))
-    fail(`${PLUGIN}/${path} is stale: run npm run build`)
+// Both folders get the same build. Codex's skill folders must hold exactly the released skills too.
+const codexBuilt = readdirSync(join(codex, 'skills')).filter((name) => !name.startsWith('.')).sort()
+if (codexBuilt.join() !== [...released].sort().join()) fail(`${CODEX}/skills/ holds [${codexBuilt}], expected [${[...released].sort()}]`)
+for (const [folder, dir] of [[PLUGIN, plugin], [CODEX, codex]]) {
+  for (const path of [...released.map((name) => join('skills', name, 'SKILL.md')), 'README.md', 'LICENSE'])
+    if (!existsSync(join(dir, path)) || readFileSync(join(dir, path), 'utf8') !== readFileSync(join(fresh, path), 'utf8'))
+      fail(`${folder}/${path} is missing or stale: run npm run build`)
 }
-for (const file of ['README.md', 'LICENSE'])
-  if (!existsSync(join(plugin, file)) || readFileSync(join(plugin, file), 'utf8') !== readFileSync(join(fresh, file), 'utf8'))
-    fail(`${PLUGIN}/${file} is missing or stale: run npm run build`)
 
 // 7. Store files.
 const readme = readFileSync(join(plugin, 'README.md'), 'utf8')
 if (readme.split(/\s+/).filter(Boolean).length < 40) fail('README.md has fewer than 40 words')
 if (!existsSync(join(plugin, 'mcp.json'))) fail(`${PLUGIN}/mcp.json is missing`)
-if (existsSync(join(plugin, '.mcp.json'))) fail(`${PLUGIN}/.mcp.json must not exist: Claude Code would load it as a second connector`)
+for (const dir of [plugin, codex])
+  if (existsSync(join(dir, '.mcp.json'))) fail(`${dir}/.mcp.json must not exist: it would load as a second connector`)
+if (!existsSync(join(codex, 'mcp.json')) || readFileSync(join(codex, 'mcp.json'), 'utf8') !== readFileSync(join(plugin, 'mcp.json'), 'utf8'))
+  fail(`${CODEX}/mcp.json differs from ${PLUGIN}/mcp.json: run npm run build`)
+const codexManifest = json(CODEX_MANIFEST)
+if (codexManifest.mcpServers !== './mcp.json' || codexManifest.skills !== './skills/')
+  fail(`${CODEX_MANIFEST} must have "skills": "./skills/" and "mcpServers": "./mcp.json"`)
 // The Anthropic directory refuses an MCP file with anything but plain remote-server fields (no oauth, no
 // extensions, no ${...}). Claude Code and Codex both read this one file, so keep it to that form.
 const allowedKeys = ['type', 'url', 'headers', 'timeout', 'alwaysLoad', 'name', 'title', 'displayName', 'description']
@@ -119,7 +127,13 @@ for (const [name, s] of Object.entries(mcp.mcpServers ?? {})) {
   if (!String(s.url).startsWith('https://')) fail(`mcp.json server ${name}: url must be https`)
 }
 if (json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers !== './mcp.json')
-  fail('Claude manifest mcpServers must be "./mcp.json": Codex rejects an inline object')
+  fail('Claude manifest mcpServers must be "./mcp.json"')
+// The Anthropic directory does not accept an update automatically while the plugin has a web address. The
+// connector address in mcp.json is the one the plugin needs; no other file in the Claude folder may have one.
+for (const file of readdirSync(plugin, { recursive: true }).filter((f) => /\.(md|json|txt|ya?ml)$|LICENSE$/i.test(f) && f !== 'mcp.json')) {
+  const hit = readFileSync(join(plugin, file), 'utf8').match(/https?:\/\/\S+|www\.\S+/)
+  if (hit) fail(`${PLUGIN}/${file}: has a web address (${hit[0]}): only mcp.json may have one`)
+}
 // The Anthropic directory refuses plugin text that matches these (by word, so harmless text can trip it):
 // install steps, shell commands, package managers, variables, settings or credential file names, hook names,
 // agent files, CLI options, character codes, and links that are not plain [text](target). Web addresses are fine.
@@ -141,7 +155,7 @@ for (const file of readdirSync(plugin, { recursive: true }).filter((f) => /\.(md
     if (hit) fail(`${PLUGIN}/${file}: the directory refuses "${hit[0].trim()}" (${word})`)
   }
 }
-const junk = execFileSync('find', [plugin, '-name', '.DS_Store'], { encoding: 'utf8' }).trim()
+const junk = execFileSync('find', [plugin, codex, '-name', '.DS_Store'], { encoding: 'utf8' }).trim()
 if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
 // The Anthropic directory accepts no image or font in a new plugin except the icon, and only the Claude
 // manifest's `icon` field may name it. An update must keep the live images exactly, so do not add any.
@@ -163,7 +177,7 @@ try {
   mediaRefs = execFileSync('grep', ['-rnIE', '--exclude=plugin.json', '\\.(png|jpe?g|gif|svg|webp|ico|bmp|avif|woff2?|ttf|otf|eot)\\b', plugin], { encoding: 'utf8' }).trim()
 } catch {} // grep exits 1 when nothing matches
 if (mediaRefs) fail(`text names an image or font (only the Claude manifest's icon field may):\n${mediaRefs}`)
-for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, `${PLUGIN}/plugin.json`]) {
+for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, CODEX_MANIFEST]) {
   const refs = readFileSync(join(ROOT, path), 'utf8').match(/"[^"]*\.(png|jpe?g|gif|svg|webp|ico|bmp|avif|woff2?|ttf|otf|eot)"/gi) ?? []
   const allowed = path.includes('.claude-plugin') && refs.length === 1 && json(path).icon === ICON
   if (refs.length && !allowed) fail(`${path} names an image: ${refs.join(', ')}`)
