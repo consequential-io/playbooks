@@ -36,7 +36,7 @@ Skills for ecommerce ad spend, by [Consequential](https://consequential.io). The
 
 ## Data
 
-The skills load without sign-in. To read your data, sign in to the Consequential connector (https://mcp.consequential.io/mcp) when your assistant asks. No account yet? Signing in creates one, with Google, an email sign-in link or company SSO.
+The skills load without sign-in. To read your data, connect the Consequential connector and sign in. In Claude, add it from the connector directory. In Codex, it comes with the plugin. As a custom connector, its address is https://mcp.consequential.io/mcp. No account yet? Signing in creates one, with Google, an email sign-in link or company SSO.
 
 The skills read your data only through the Consequential connector, with your own sign-in, one workspace at a time. They never change budgets, bids, ads or tracking. Without the connector, a skill can run on exports you supply.
 

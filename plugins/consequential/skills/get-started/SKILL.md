@@ -10,7 +10,7 @@ description: Use when the user wants to set up, sign up for, or connect Conseque
 Do these steps in order, before the first query.
 
 1. **Check the connector.** Call `get_tenant_context`. If it returns a workspace, use that workspace and go to "When the connector works".
-2. **No connector?** The Consequential connector comes with this plugin. Ask the user to sign in to it when the assistant asks, then stop until it is connected.
+2. **No connector?** Ask the user to add the Consequential connector from Claude's connector directory: search for Consequential, select Connect, and sign in. Stop until it is connected.
 3. **No Consequential account?** Signing in to the connector creates one, with Google, an email sign-in link, or company SSO.
    - After sign-in, Consequential guides the user through connecting Shopify and the ad accounts.
 4. **Cannot connect now?** Say that most skills can also run on exports the user supplies.

@@ -90,32 +90,37 @@ for (const path of [`${PLUGIN}/.claude-plugin/plugin.json`, CODEX_MANIFEST]) {
 }
 
 // 6. Built output matches a fresh build (catches hand edits and stale output).
+// The two folders differ only in the connector step of the onboarding (`<!-- plugin -->` or `<!-- codex -->` lines).
 const fresh = mkdtempSync(join(tmpdir(), 'playbooks-'))
 buildSkills(fresh, catalog)
-// Both folders get the same build. Codex's skill folders must hold exactly the released skills too.
+const freshCodex = mkdtempSync(join(tmpdir(), 'playbooks-codex-'))
+buildSkills(freshCodex, catalog, 'codex')
+// Codex's skill folders must hold exactly the released skills too.
 const codexBuilt = readdirSync(join(codex, 'skills')).filter((name) => !name.startsWith('.')).sort()
 if (codexBuilt.join() !== [...released].sort().join()) fail(`${CODEX}/skills/ holds [${codexBuilt}], expected [${[...released].sort()}]`)
-for (const [folder, dir] of [[PLUGIN, plugin], [CODEX, codex]]) {
+for (const [folder, dir, expected] of [[PLUGIN, plugin, fresh], [CODEX, codex, freshCodex]]) {
   for (const path of [...released.map((name) => join('skills', name, 'SKILL.md')), 'README.md', 'LICENSE'])
-    if (!existsSync(join(dir, path)) || readFileSync(join(dir, path), 'utf8') !== readFileSync(join(fresh, path), 'utf8'))
+    if (!existsSync(join(dir, path)) || readFileSync(join(dir, path), 'utf8') !== readFileSync(join(expected, path), 'utf8'))
       fail(`${folder}/${path} is missing or stale: run npm run build`)
 }
 
 // 7. Store files.
 const readme = readFileSync(join(plugin, 'README.md'), 'utf8')
 if (readme.split(/\s+/).filter(Boolean).length < 40) fail('README.md has fewer than 40 words')
-if (!existsSync(join(plugin, 'mcp.json'))) fail(`${PLUGIN}/mcp.json is missing`)
+// Only Codex bundles the connector. Claude users add it from Claude's connector directory.
+const MCP_SOURCE = 'src/plugin/mcp.json'
+if (existsSync(join(plugin, 'mcp.json'))) fail(`${PLUGIN}/mcp.json must not exist: a connector address in the Claude folder stops automatic updates`)
 for (const dir of [plugin, codex])
   if (existsSync(join(dir, '.mcp.json'))) fail(`${dir}/.mcp.json must not exist: it would load as a second connector`)
-if (!existsSync(join(codex, 'mcp.json')) || readFileSync(join(codex, 'mcp.json'), 'utf8') !== readFileSync(join(plugin, 'mcp.json'), 'utf8'))
-  fail(`${CODEX}/mcp.json differs from ${PLUGIN}/mcp.json: run npm run build`)
+if (!existsSync(join(codex, 'mcp.json')) || readFileSync(join(codex, 'mcp.json'), 'utf8') !== readFileSync(join(ROOT, MCP_SOURCE), 'utf8'))
+  fail(`${CODEX}/mcp.json differs from ${MCP_SOURCE}: run npm run build`)
 const codexManifest = json(CODEX_MANIFEST)
 if (codexManifest.mcpServers !== './mcp.json' || codexManifest.skills !== './skills/')
   fail(`${CODEX_MANIFEST} must have "skills": "./skills/" and "mcpServers": "./mcp.json"`)
 // The Anthropic directory refuses an MCP file with anything but plain remote-server fields (no oauth, no
 // extensions, no ${...}). Claude Code and Codex both read this one file, so keep it to that form.
 const allowedKeys = ['type', 'url', 'headers', 'timeout', 'alwaysLoad', 'name', 'title', 'displayName', 'description']
-const mcpText = readFileSync(join(plugin, 'mcp.json'), 'utf8')
+const mcpText = readFileSync(join(ROOT, MCP_SOURCE), 'utf8')
 const mcp = JSON.parse(mcpText)
 const extraTop = Object.keys(mcp).filter((k) => !['$schema', 'description', 'mcpServers'].includes(k))
 if (extraTop.length) fail(`mcp.json has top-level keys the directory refuses: ${extraTop.join(', ')}`)
@@ -132,16 +137,15 @@ const claudeManifest = json(`${PLUGIN}/.claude-plugin/plugin.json`)
 for (const key of Object.keys(LIVE_IDENTITY))
   if (JSON.stringify(claudeManifest[key]) !== JSON.stringify(LIVE_IDENTITY[key]))
     fail(`Claude manifest ${key} must stay ${JSON.stringify(LIVE_IDENTITY[key])}, as in the live version: the directory refuses a change`)
-if (json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers !== './mcp.json')
-  fail('Claude manifest mcpServers must be "./mcp.json"')
-// The Anthropic directory does not accept an update automatically while the plugin has a web address. The
-// connector address in mcp.json is the one the plugin needs, and the directory requires `privacyPolicyUrl` in the
-// manifest for a plugin with a remote MCP server (PRIVACY_URL_MISSING). No other web address is allowed.
-for (const file of readdirSync(plugin, { recursive: true }).filter((f) => /\.(md|json|txt|ya?ml)$|LICENSE$/i.test(f) && f !== 'mcp.json')) {
+if (json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers !== undefined)
+  fail('Claude manifest must not have mcpServers: Claude users add the connector from the connector directory')
+// The Anthropic directory does not accept an update automatically while the plugin has a web address. Its last
+// refusal accepted the manifest's `privacyPolicyUrl` and `author.url` (both must stay); nothing else may have one.
+for (const file of readdirSync(plugin, { recursive: true }).filter((f) => /\.(md|json|txt|ya?ml)$|LICENSE$/i.test(f))) {
   let text = readFileSync(join(plugin, file), 'utf8')
   if (file === join('.claude-plugin', 'plugin.json')) text = text.replace(/"(privacyPolicyUrl|url)": "https:\/\/[^"]+"/g, '')
   const hit = text.match(/https?:\/\/\S+|www\.\S+/)
-  if (hit) fail(`${PLUGIN}/${file}: has a web address (${hit[0]}): only mcp.json, privacyPolicyUrl and author.url may have one`)
+  if (hit) fail(`${PLUGIN}/${file}: has a web address (${hit[0]}): only privacyPolicyUrl and author.url may have one`)
 }
 // The Anthropic directory refuses plugin text that matches these (by word, so harmless text can trip it):
 // install steps, shell commands, package managers, variables, settings or credential file names, hook names,
