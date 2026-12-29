@@ -21,7 +21,7 @@ How to change, build, test and release the Consequential skills. Customers read 
 | `src/shared/method.md` | The Consequential method | Yes |
 | `src/shared/data.md` | Data names and data modes | Yes |
 | `catalog.yaml` | Release list, version, plugin description and keywords | Yes |
-| `plugins/consequential/.claude-plugin/plugin.json` | Claude manifest. Points to `./mcp.json`. Only one link field, `privacyPolicyUrl`, which the directory requires for a plugin with a remote MCP server. No homepage or repository: set those in the directory listing | Yes, except the fields the build writes |
+| `plugins/consequential/.claude-plugin/plugin.json` | Claude manifest. Points to `./mcp.json`. Two link fields only: `privacyPolicyUrl` (the directory requires it for a plugin with a remote MCP server) and `author.url` (`name`, `displayName` and `author` must stay as in the live version; validate checks them). No homepage or repository: set those in the directory listing | Yes, except the fields the build writes |
 | `plugins/consequential/mcp.json` | The connector file. With `privacyPolicyUrl`, the only web address the Claude folder may have. The build copies it to the Codex folder | Only with care: each change needs an appeal |
 | `plugins/consequential-codex/.codex-plugin/plugin.json` | OpenAI manifest (Agent Plugins 1.0.0, `extensions.com.openai`), with `skills` and `mcpServers` pointers | Yes, except the fields the build writes |
 | `src/plugin/README.md` | The plugin README for both folders. No web addresses, at least 40 words | Yes |
@@ -117,7 +117,7 @@ Edit `catalog.yaml`, then run `npm run build`.
 | Consistency | Version, description, keywords or licence differ between `catalog.yaml` and the manifests |
 | Stale build | The committed skills, plugin README or plugin LICENSE differ from a fresh build |
 | Connector | `mcp.json` is missing, a `.mcp.json` also exists, the Codex copy differs, or a manifest does not point to `./mcp.json` |
-| Web addresses (Claude folder) | Any file in `plugins/consequential/` has a web address, except `mcp.json` and `privacyPolicyUrl`. The directory does not accept an update automatically while the plugin has one |
+| Web addresses (Claude folder) | Any file in `plugins/consequential/` has a web address, except `mcp.json`, `privacyPolicyUrl` and `author.url`. The directory does not accept an update automatically while the plugin has one |
 | Directory words | Plugin text (skills, README, manifests) has words the Anthropic directory refuses: install, download, settings, credentials, hooks, agents, package managers, shell commands, `$VARS`, `--options`, `/mcp`, `.mcp.json`, `CLAUDE.md`, hook names, character codes, or links with spaces. Web addresses are ignored |
 | Structure | A skill source does not have exactly the sections Inputs, Method, Output, Rules in that order, the three shared includes, the Lever and Cadence line, or the "follow the user" line at the end |
 | Web addresses | Plugin skill text has a web address or a leftover `<!--` marker |
