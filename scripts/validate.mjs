@@ -173,7 +173,7 @@ if (junk) fail(`.DS_Store files in the plugin:\n${junk}`)
 // The Anthropic directory accepts no image or font in a new plugin except the icon, and only the Claude
 // manifest's `icon` field may name it. An update must keep the live images exactly, so do not add any.
 // The icon must stay byte-for-byte as in the live version: the directory refuses an update that changes an image.
-const ICON = './.claude-plugin/icon.png'
+const ICON = './assets/icon.png'
 const LIVE_ICON_SHA256 = '61e978073ec08d1e78166eb8184e890604e8e5fc61a338962fc16bc5457063f6'
 const icon = join(plugin, ICON)
 if (!existsSync(icon)) fail(`${ICON} is missing`)

@@ -25,7 +25,7 @@ How to change, build, test and release the Consequential skills. Customers read 
 | `plugins/consequential/mcp.json` | The connector file, byte-for-byte as in the live version (validate checks its hash): the directory refuses an update that changes the MCP servers. With `privacyPolicyUrl` and `author.url`, the only web address the Claude folder may have. The build copies it to the Codex folder | Only with care: each change needs an appeal |
 | `plugins/consequential-codex/.codex-plugin/plugin.json` | OpenAI manifest (Agent Plugins 1.0.0, `extensions.com.openai`), with `skills` and `mcpServers` pointers | Yes, except the fields the build writes |
 | `src/plugin/README.md` | The plugin README for both folders. No web addresses, at least 40 words | Yes |
-| `plugins/consequential/.claude-plugin/icon.png` | The listing icon, the only image the directory accepts. Keep it byte-for-byte as in the live version: validate checks its hash. Changing it in an update needs an appeal | Only with an appeal |
+| `plugins/consequential/assets/icon.png` | The listing icon, the only image the directory accepts. Keep it byte-for-byte as in the live version: validate checks its hash. Changing it in an update needs an appeal | Only with an appeal |
 | `plugins/consequential/skills/`, `plugins/consequential-codex/skills/` | **Built output.** Committed, because the stores read it | **No: the build writes it** |
 | `README.md`, `LICENSE` in both plugin folders, `plugins/consequential-codex/mcp.json` | Copies of `src/plugin/README.md`, the root `LICENSE` and the Claude `mcp.json` | **No: the build writes them** |
 | `LICENSE` | MIT licence | Only with owner approval |
@@ -176,7 +176,7 @@ Upload `dist/zips/<name>.zip` in Settings → Capabilities → Skills.
 - The `main-protection` ruleset enforces this: no direct push, no force-push, no deletion. Each pull request needs green `validate` and `codex` checks and resolved review threads. No approval is needed: anyone with write access (the internal team) can merge their own pull request. `.github/CODEOWNERS` asks `@consequential-io/admins` for a review, but the review is optional. Admins can bypass only through a pull request.
 - Only org members have access: the `admins` team (admin) and the `developers` team (write). Forking is off.
 - Raise `version` in `catalog.yaml` for every release. Clients cache plugins by version, so users do not get a change with the same version.
-- Once the plugin is live, keep `.claude-plugin/icon.png` as it is. The directory treats a changed, added or removed image in an update as a change that needs an appeal.
+- Once the plugin is live, keep `assets/icon.png` as it is. The directory treats a changed, added or removed image in an update as a change that needs an appeal.
 - After a merge, the Anthropic directory scans `main` again. While `mcp.json` holds the connector address, it refuses every update that changes text: appeal it, and say the only web address is the connector the plugin needs. Release skills in batches to appeal less often.
 - OpenAI needs a new ZIP upload of `plugins/consequential-codex/` with the same version.
 - Do not submit to a store without the owner's approval.
