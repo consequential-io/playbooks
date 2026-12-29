@@ -1,4 +1,5 @@
-// Builds the released skills into plugins/consequential/ from src/ and catalog.yaml.
+// Builds the released skills from src/ and catalog.yaml into two plugin folders:
+// plugins/consequential/ (Claude, submitted to the Anthropic directory) and plugins/consequential-codex/ (Codex/OpenAI).
 // Only skills listed in catalog.yaml are built; the rest stay as sources.
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -8,6 +9,8 @@ import { parse } from 'yaml'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const PLUGIN = 'plugins/consequential'
+// Codex/OpenAI copy. Its manifest keeps the website, privacy and terms links, which the Claude folder must not have.
+export const CODEX = 'plugins/consequential-codex'
 const INCLUDE = /^<!-- include: (shared\/[a-z-]+\.md) -->$/gm
 
 export const readCatalog = () => parse(readFileSync(join(ROOT, 'catalog.yaml'), 'utf8'))
@@ -49,7 +52,7 @@ function getStarted(catalog) {
   ].join('\n')
 }
 
-/** Writes the built skills (and README) for every catalog entry into `out`/skills. */
+/** Writes the built skills, README and LICENSE for every catalog entry into `out`. */
 export function buildSkills(out, catalog = readCatalog(), target = 'plugin') {
   rmSync(join(out, 'skills'), { recursive: true, force: true })
   const write = (name, text) => {
@@ -58,9 +61,9 @@ export function buildSkills(out, catalog = readCatalog(), target = 'plugin') {
   }
   for (const { name } of catalog.skills) write(name, read(`src/skills/${name}.md`))
   write('get-started', getStarted(catalog))
-  // The Anthropic directory refuses install steps and shell commands in plugin text, so the plugin's
-  // README is the repo README without its Install section.
-  writeFileSync(join(out, 'README.md'), read('README.md').replace(/## Install\n[\s\S]*?(?=\n## )/, '').replace(/^<!-- skills:(start|end) -->\n/gm, '').replace(/\n{3,}/g, '\n\n'))
+  // The plugin README is its own short file, not the repo README: the Anthropic directory does not accept an
+  // update automatically while the plugin has web addresses, and the repo README has links for GitHub readers.
+  cpSync(join(ROOT, 'src/plugin/README.md'), join(out, 'README.md'))
   cpSync(join(ROOT, 'LICENSE'), join(out, 'LICENSE'))
 }
 
@@ -91,7 +94,11 @@ function main() {
   buildSkills(plugin, catalog)
   const manifest = { version: catalog.version, description: catalog.description, keywords: catalog.keywords, license: catalog.license }
   syncJson(`${PLUGIN}/.claude-plugin/plugin.json`, manifest)
-  syncJson(`${PLUGIN}/plugin.json`, manifest)
+  const codex = join(ROOT, CODEX)
+  buildSkills(codex, catalog)
+  // One connector file: the Claude folder's mcp.json is the source.
+  cpSync(join(plugin, 'mcp.json'), join(codex, 'mcp.json'))
+  syncJson(`${CODEX}/.codex-plugin/plugin.json`, manifest)
   syncJson('.claude-plugin/marketplace.json', { version: catalog.version, keywords: catalog.keywords }, true)
 
   const dist = join(ROOT, 'dist')

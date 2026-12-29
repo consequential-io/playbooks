@@ -4,7 +4,9 @@ How to change, build, test and release the Consequential skills. Customers read 
 
 ## What this repo ships
 
-- One plugin, `consequential`, in `plugins/consequential/`. Claude and OpenAI (Codex, ChatGPT) both read this one folder.
+- One plugin, `consequential`, built into two folders from the same sources:
+  - `plugins/consequential/`: Claude. This is the folder submitted to the Anthropic directory.
+  - `plugins/consequential-codex/`: OpenAI (Codex, ChatGPT). Its manifest keeps the website, privacy and terms links.
 - The plugin holds the skills listed in `catalog.yaml`, plus `get-started`.
 - The other skills stay in `src/skills/` as sources. They are not built and not shipped.
 - The plugin uses the Consequential connector, `https://mcp.consequential.io/mcp`. The skills load without sign-in.
@@ -19,15 +21,16 @@ How to change, build, test and release the Consequential skills. Customers read 
 | `src/shared/method.md` | The Consequential method | Yes |
 | `src/shared/data.md` | Data names and data modes | Yes |
 | `catalog.yaml` | Release list, version, plugin description and keywords | Yes |
-| `plugins/consequential/.claude-plugin/plugin.json` | Claude manifest. Points to `./mcp.json` | Yes, except the fields the build writes |
-| `plugins/consequential/plugin.json` | OpenAI manifest (Agent Plugins 1.0.0, `extensions.com.openai`) | Yes, except the fields the build writes |
-| `plugins/consequential/mcp.json` | The one connector file, used by Claude and OpenAI | Yes |
+| `plugins/consequential/.claude-plugin/plugin.json` | Claude manifest. Points to `./mcp.json`. Only one link field, `privacyPolicyUrl`, which the directory requires for a plugin with a remote MCP server. No homepage or repository: set those in the directory listing | Yes, except the fields the build writes |
+| `plugins/consequential/mcp.json` | The connector file. With `privacyPolicyUrl`, the only web address the Claude folder may have. The build copies it to the Codex folder | Only with care: each change needs an appeal |
+| `plugins/consequential-codex/.codex-plugin/plugin.json` | OpenAI manifest (Agent Plugins 1.0.0, `extensions.com.openai`), with `skills` and `mcpServers` pointers | Yes, except the fields the build writes |
+| `src/plugin/README.md` | The plugin README for both folders. No web addresses, at least 40 words | Yes |
 | `plugins/consequential/assets/icon.png` | The listing icon, the only image the directory accepts. Keep it byte-for-byte as in the live version: validate checks its hash. Changing it in an update needs an appeal | Only with an appeal |
-| `plugins/consequential/skills/` | **Built output.** Committed, because the stores read it | **No: the build writes it** |
-| `plugins/consequential/README.md`, `LICENSE` | The root `README.md` without its Install section, and the root `LICENSE` | **No: the build writes them** |
+| `plugins/consequential/skills/`, `plugins/consequential-codex/skills/` | **Built output.** Committed, because the stores read it | **No: the build writes it** |
+| `README.md`, `LICENSE` in both plugin folders, `plugins/consequential-codex/mcp.json` | Copies of `src/plugin/README.md`, the root `LICENSE` and the Claude `mcp.json` | **No: the build writes them** |
 | `LICENSE` | MIT licence | Only with owner approval |
 | `.claude-plugin/marketplace.json` | Claude Code marketplace, points to the plugin | Yes, except the fields the build writes |
-| `.agents/plugins/marketplace.json` | Codex marketplace, points to the plugin | Yes |
+| `.agents/plugins/marketplace.json` | Codex marketplace, points to `plugins/consequential-codex` | Yes |
 | `scripts/build.mjs`, `scripts/validate.mjs` | Build and checks | Yes |
 | `dist/` | ZIPs and `catalog.json` for the website. Not committed | No |
 
@@ -44,7 +47,7 @@ How to change, build, test and release the Consequential skills. Customers read 
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Rewrites `plugins/consequential/skills/` and the plugin README, writes the catalog fields into the manifests, and writes `dist/zips/` and `dist/catalog.json` |
+| `npm run build` | Rewrites the skills, README and LICENSE in both plugin folders, copies `mcp.json` to the Codex folder, writes the catalog fields into the manifests, and writes `dist/zips/` and `dist/catalog.json` |
 | `npm run validate` | Runs every release check (list below). Exits 1 on any problem |
 | `claude plugin validate --strict plugins/consequential` | Anthropic's validator on the plugin |
 | `claude plugin validate --strict .` | Anthropic's validator on the marketplace |
@@ -58,7 +61,7 @@ Always run `npm run build`, then `npm run validate`, before you push.
 3. It keeps each line ending in `<!-- plugin -->` for the plugin copy and each line ending in `<!-- zip -->` for the claude.ai ZIPs, and drops the other. The plugin copy has no web addresses in skill text: once the plugin is live, the Anthropic directory can stop an update over them. The ZIPs have no plugin, so they keep the connector address and the sign-up link.
 3a. It replaces `{{skill}}` with the skill name. The sign-up link in the ZIPs becomes `?skill=<name>`.
 4. It escapes every `$` as `\$`, so no assistant reads it as an argument.
-5. It writes `plugins/consequential/skills/<name>/SKILL.md`.
+5. It writes `skills/<name>/SKILL.md` in both plugin folders.
 6. It makes `get-started` from `src/shared/onboarding.md` and the catalog titles.
 7. It rewrites the skills table in the root `README.md` (between the `skills:start` and `skills:end` markers) from the catalog. Do not edit that table by hand.
 
@@ -113,7 +116,8 @@ Edit `catalog.yaml`, then run `npm run build`.
 | Unreleased skills | A built skill names a skill that is not in the catalog |
 | Consistency | Version, description, keywords or licence differ between `catalog.yaml` and the manifests |
 | Stale build | The committed skills, plugin README or plugin LICENSE differ from a fresh build |
-| Connector | `mcp.json` is missing, or a `.mcp.json` also exists |
+| Connector | `mcp.json` is missing, a `.mcp.json` also exists, the Codex copy differs, or a manifest does not point to `./mcp.json` |
+| Web addresses (Claude folder) | Any file in `plugins/consequential/` has a web address, except `mcp.json` and `privacyPolicyUrl`. The directory does not accept an update automatically while the plugin has one |
 | Directory words | Plugin text (skills, README, manifests) has words the Anthropic directory refuses: install, download, settings, credentials, hooks, agents, package managers, shell commands, `$VARS`, `--options`, `/mcp`, `.mcp.json`, `CLAUDE.md`, hook names, character codes, or links with spaces. Web addresses are ignored |
 | Structure | A skill source does not have exactly the sections Inputs, Method, Output, Rules in that order, the three shared includes, the Lever and Cadence line, or the "follow the user" line at the end |
 | Web addresses | Plugin skill text has a web address or a leftover `<!--` marker |
@@ -163,7 +167,7 @@ Upload `dist/zips/<name>.zip` in Settings → Capabilities → Skills.
 | Job | Steps |
 |---|---|
 | `validate` | `npm ci` → install Claude Code → `npm run validate` → `npm run build` → fail if the build changed any committed file |
-| `codex` | `npm ci` → install Codex → add the repo marketplace in a throwaway `CODEX_HOME` → install the plugin → check the skill count (catalog + 1), both manifests and `mcp.json` |
+| `codex` | `npm ci` → install Codex → add the repo marketplace in a throwaway `CODEX_HOME` → install the plugin → check the skill count (catalog + 1), the Codex manifest, `mcp.json`, and that Codex lists the connector |
 
 ## Branches and releases
 
@@ -173,7 +177,8 @@ Upload `dist/zips/<name>.zip` in Settings → Capabilities → Skills.
 - Only org members have access: the `admins` team (admin) and the `developers` team (write). Forking is off.
 - Raise `version` in `catalog.yaml` for every release. Clients cache plugins by version, so users do not get a change with the same version.
 - Once the plugin is live, keep `assets/icon.png` as it is. The directory treats a changed, added or removed image in an update as a change that needs an appeal.
-- After a merge, the Anthropic directory scans `main` again. OpenAI needs a new ZIP upload of the plugin with the same version.
+- After a merge, the Anthropic directory scans `main` again. While `mcp.json` holds the connector address, it refuses every update that changes text: appeal it, and say the only web address is the connector the plugin needs. Release skills in batches to appeal less often.
+- OpenAI needs a new ZIP upload of `plugins/consequential-codex/` with the same version.
 - Do not submit to a store without the owner's approval.
 
 ## Known limits

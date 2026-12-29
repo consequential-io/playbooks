@@ -29,6 +29,9 @@
     "creative-testing",
     "weekly-report"
   ],
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
   "extensions": {
     "com.openai": {
       "interface": {
@@ -49,6 +52,5 @@
       },
       "onboardingSkill": "./skills/get-started/SKILL.md"
     }
-  },
-  "license": "MIT"
+  }
 }
