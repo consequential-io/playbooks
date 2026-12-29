@@ -1,7 +1,5 @@
 // Builds the released skills from src/ and catalog.yaml into two plugin folders:
 // plugins/consequential/ (Claude, submitted to the Anthropic directory) and plugins/consequential-codex/ (Codex/OpenAI).
-// The Claude folder has no connector file: users add the Consequential connector from Claude's connector directory,
-// because the directory does not accept an update automatically while the plugin has a web address.
 // Only skills listed in catalog.yaml are built; the rest stay as sources.
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -21,13 +19,13 @@ const read = (path) => readFileSync(join(ROOT, path), 'utf8')
 
 /**
  * Expands include markers, fills {{skill}} and escapes `$` so no assistant reads it as an argument.
- * A line ending in `<!-- plugin -->` (Claude), `<!-- codex -->` or `<!-- zip -->` goes only into that target. The plugin
- * copies have no web addresses in skill text: the Anthropic directory can stop an update over them.
+ * A line ending in `<!-- plugin -->` or `<!-- zip -->` goes only into that target. The plugin copy has no
+ * web addresses in skill text: once the plugin is live, the Anthropic directory can stop an update over them.
  */
 export function renderSkill(source, name, target = 'plugin') {
   const expanded = source.replace(INCLUDE, (_, path) => read(join('src', path)).trimEnd())
   return expanded
-    .replace(/^.* <!-- (plugin|codex|zip) -->\n/gm, (line, only) => (only === target ? line.replace(` <!-- ${only} -->`, '') : ''))
+    .replace(/^.* <!-- (plugin|zip) -->\n/gm, (line, only) => (only === target ? line.replace(` <!-- ${only} -->`, '') : ''))
     .replaceAll('{{skill}}', name)
     .replace(/(?<!\\)\$/g, '\\$')
 }
@@ -97,9 +95,9 @@ function main() {
   const manifest = { version: catalog.version, description: catalog.description, keywords: catalog.keywords, license: catalog.license }
   syncJson(`${PLUGIN}/.claude-plugin/plugin.json`, manifest)
   const codex = join(ROOT, CODEX)
-  buildSkills(codex, catalog, 'codex')
-  // Only the Codex copy bundles the connector.
-  cpSync(join(ROOT, 'src/plugin/mcp.json'), join(codex, 'mcp.json'))
+  buildSkills(codex, catalog)
+  // One connector file: the Claude folder's mcp.json is the source.
+  cpSync(join(plugin, 'mcp.json'), join(codex, 'mcp.json'))
   syncJson(`${CODEX}/.codex-plugin/plugin.json`, manifest)
   syncJson('.claude-plugin/marketplace.json', { version: catalog.version, keywords: catalog.keywords }, true)
 
