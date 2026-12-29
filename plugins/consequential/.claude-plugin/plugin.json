@@ -7,7 +7,7 @@
     "name": "Consequential",
     "url": "https://consequential.io"
   },
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://consequential.io/privacy",
   "keywords": [
     "ecommerce",
