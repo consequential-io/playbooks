@@ -129,10 +129,13 @@ for (const [name, s] of Object.entries(mcp.mcpServers ?? {})) {
 if (json(`${PLUGIN}/.claude-plugin/plugin.json`).mcpServers !== './mcp.json')
   fail('Claude manifest mcpServers must be "./mcp.json"')
 // The Anthropic directory does not accept an update automatically while the plugin has a web address. The
-// connector address in mcp.json is the one the plugin needs; no other file in the Claude folder may have one.
+// connector address in mcp.json is the one the plugin needs, and the directory requires `privacyPolicyUrl` in the
+// manifest for a plugin with a remote MCP server (PRIVACY_URL_MISSING). No other web address is allowed.
 for (const file of readdirSync(plugin, { recursive: true }).filter((f) => /\.(md|json|txt|ya?ml)$|LICENSE$/i.test(f) && f !== 'mcp.json')) {
-  const hit = readFileSync(join(plugin, file), 'utf8').match(/https?:\/\/\S+|www\.\S+/)
-  if (hit) fail(`${PLUGIN}/${file}: has a web address (${hit[0]}): only mcp.json may have one`)
+  let text = readFileSync(join(plugin, file), 'utf8')
+  if (file === join('.claude-plugin', 'plugin.json')) text = text.replace(/"privacyPolicyUrl": "https:\/\/[^"]+"/, '')
+  const hit = text.match(/https?:\/\/\S+|www\.\S+/)
+  if (hit) fail(`${PLUGIN}/${file}: has a web address (${hit[0]}): only mcp.json and privacyPolicyUrl may have one`)
 }
 // The Anthropic directory refuses plugin text that matches these (by word, so harmless text can trip it):
 // install steps, shell commands, package managers, variables, settings or credential file names, hook names,
